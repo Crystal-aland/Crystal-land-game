@@ -50,6 +50,19 @@ interface RunResult {
 
 const MAX_REVIVES = 2;
 
+async function requestRunToken(): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
+  try {
+    const response = await fetch("/api/game/start", { method: "POST" });
+    const data = (await response.json().catch(() => ({}))) as { token?: string; error?: string };
+    if (!response.ok || typeof data.token !== "string") {
+      return { ok: false, error: data.error ?? "Could not start this run. Try again." };
+    }
+    return { ok: true, token: data.token };
+  } catch {
+    return { ok: false, error: "Network error. Try again." };
+  }
+}
+
 export function PlayScreen({
   upgrades,
   ship,
@@ -71,6 +84,8 @@ export function PlayScreen({
   const togglePauseRef = useRef<() => void>(() => {});
   const toggleMuteRef = useRef<() => void>(() => {});
   const configRef = useRef({ upgrades, ship });
+  const runTokenRef = useRef<string | null>(null);
+  const startingRef = useRef(false);
   const [sfx] = useState(() => new SfxEngine());
 
   const initialHud: HudState = {
@@ -153,11 +168,19 @@ export function PlayScreen({
       autoStartTimer = window.setTimeout(() => {
         if (!autoStartRef.current) return;
         autoStartRef.current = false;
-        setStats(null);
-        setResult(null);
-        setError(null);
-        setRevives(0);
-        engine.start();
+        void (async () => {
+          const token = await requestRunToken();
+          if (!token.ok) {
+            toast.error(token.error);
+            return;
+          }
+          runTokenRef.current = token.token;
+          setStats(null);
+          setResult(null);
+          setError(null);
+          setRevives(0);
+          engine.start();
+        })();
       }, 300);
     }
     return () => {
@@ -177,14 +200,26 @@ export function PlayScreen({
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, []);
 
-  function startRun() {
+  async function startRun() {
+    if (startingRef.current) return;
+    startingRef.current = true;
     sfx.unlock();
-    setStats(null);
-    setResult(null);
-    setError(null);
-    setRevives(0);
-    setHud(initialHud);
-    engineRef.current?.start();
+    try {
+      const token = await requestRunToken();
+      if (!token.ok) {
+        toast.error(token.error);
+        return;
+      }
+      runTokenRef.current = token.token;
+      setStats(null);
+      setResult(null);
+      setError(null);
+      setRevives(0);
+      setHud(initialHud);
+      engineRef.current?.start();
+    } finally {
+      startingRef.current = false;
+    }
   }
 
   const submitRun = useCallback(
@@ -197,13 +232,14 @@ export function PlayScreen({
         const response = await fetch("/api/game/run", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(runStats),
+          body: JSON.stringify({ ...runStats, runToken: runTokenRef.current ?? "" }),
         });
         const data = (await response.json()) as RunResult & { error?: string };
         if (!response.ok) {
           setError(data.error ?? "Could not bank this run. Try again.");
           return;
         }
+        runTokenRef.current = null;
         setResult(data);
         setBalances(data.balances);
         setBestScore(data.highScore);
@@ -314,7 +350,7 @@ export function PlayScreen({
                 </h2>
 
                 <Button
-                  onClick={startRun}
+                  onClick={() => void startRun()}
                   className="mt-4 h-14 w-full max-w-xs rounded-xl bg-fuchsia-300 px-8 text-base font-semibold text-[#19021c] shadow-[0_0_40px_-8px_rgba(255,70,210,0.9)] hover:bg-fuchsia-200 sm:text-lg"
                 >
                   <Play className="fill-current" /> Launch run
@@ -530,7 +566,7 @@ export function PlayScreen({
 
                 <div className="mt-5 flex flex-col gap-2 sm:flex-row">
                   <Button
-                    onClick={startRun}
+                    onClick={() => void startRun()}
                     className="h-11 flex-1 rounded-lg bg-fuchsia-300 text-[#19021c] hover:bg-fuchsia-200"
                   >
                     <RotateCcw /> Play again

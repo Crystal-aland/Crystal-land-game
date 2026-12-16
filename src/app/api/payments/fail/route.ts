@@ -3,13 +3,16 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { getPurchaseForUser, markPurchaseFailed } from "@/lib/payments";
+import { rateLimitRequest, readJsonBody } from "@/lib/security";
 
 export const runtime = "nodejs";
 
-const bodySchema = z.object({
-  purchaseId: z.string().uuid(),
-  razorpay_order_id: z.string().min(1).max(120).optional(),
-});
+const bodySchema = z
+  .object({
+    purchaseId: z.string().uuid(),
+    razorpay_order_id: z.string().min(1).max(120).optional(),
+  })
+  .strict();
 
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -17,14 +20,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sign in to update this payment." }, { status: 401 });
   }
 
-  let payload: unknown;
-  try {
-    payload = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-  }
+  const limited = rateLimitRequest(request, "payments-fail", {
+    limit: 20,
+    windowMs: 60 * 1000,
+    userId: session.user.id,
+  });
+  if (limited) return limited;
 
-  const parsed = bodySchema.safeParse(payload);
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+
+  const parsed = bodySchema.safeParse(body.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payment details." }, { status: 400 });
   }

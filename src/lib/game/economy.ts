@@ -83,8 +83,20 @@ export interface RunResult {
   wave: number;
 }
 
-export async function recordRun(userId: string, input: RunStats): Promise<RunResult> {
-  const durationMs = clampInt(input.durationMs, 0, 6 * 60 * 60 * 1000);
+export async function recordRun(
+  userId: string,
+  input: RunStats,
+  options?: { elapsedMs?: number },
+): Promise<RunResult> {
+  const serverElapsed =
+    typeof options?.elapsedMs === "number" && Number.isFinite(options.elapsedMs)
+      ? Math.max(0, Math.floor(options.elapsedMs))
+      : null;
+  const durationMs = clampInt(
+    serverElapsed === null ? input.durationMs : Math.min(input.durationMs, serverElapsed),
+    0,
+    6 * 60 * 60 * 1000,
+  );
   const seconds = Math.max(1, Math.floor(durationMs / 1000));
   const score = clampInt(input.score, 0, seconds * 2500 + 5000);
   const wave = clampInt(input.wave, 1, Math.floor(seconds / 7) + 2);

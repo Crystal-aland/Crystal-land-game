@@ -7,12 +7,15 @@ import { db } from "@/lib/db";
 import { purchases } from "@/lib/schema/game";
 import { GEM_PACK_BY_ID } from "@/lib/game/config";
 import { createRazorpayOrder, getPublicRazorpayKeyId } from "@/lib/razorpay";
+import { rateLimitRequest, readJsonBody } from "@/lib/security";
 
 export const runtime = "nodejs";
 
-const bodySchema = z.object({
-  productId: z.string().min(1).max(80),
-});
+const bodySchema = z
+  .object({
+    productId: z.string().min(1).max(80),
+  })
+  .strict();
 
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -20,14 +23,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sign in to buy gems." }, { status: 401 });
   }
 
-  let payload: unknown;
-  try {
-    payload = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-  }
+  const limited = rateLimitRequest(request, "payments-create", {
+    limit: 10,
+    windowMs: 60 * 1000,
+    userId: session.user.id,
+  });
+  if (limited) return limited;
 
-  const parsed = bodySchema.safeParse(payload);
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+
+  const parsed = bodySchema.safeParse(body.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid gem pack." }, { status: 400 });
   }

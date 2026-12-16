@@ -37,7 +37,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Webhook not configured." }, { status: 500 });
   }
 
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > 256 * 1024) {
+    return NextResponse.json({ error: "Payload too large." }, { status: 413 });
+  }
+
   const raw = await request.text();
+  if (raw.length > 256 * 1024) {
+    return NextResponse.json({ error: "Payload too large." }, { status: 413 });
+  }
   const signature = request.headers.get("x-razorpay-signature");
   if (!verifySignature(raw, signature, secret)) {
     return NextResponse.json({ error: "Invalid signature." }, { status: 400 });
