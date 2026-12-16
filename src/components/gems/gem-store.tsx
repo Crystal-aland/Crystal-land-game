@@ -94,6 +94,22 @@ export function GemStore({
 
   const busy = pendingPack !== null || confirming;
 
+  async function reportFailure(purchaseId: string, orderId: string, message: string) {
+    setError(message);
+    setSuccess(null);
+    try {
+      await fetch("/api/payments/fail", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ purchaseId, razorpay_order_id: orderId }),
+      });
+    } catch {
+      // The payment is still uncredited; the webhook will not fulfil an unpaid order.
+    } finally {
+      router.refresh();
+    }
+  }
+
   async function confirmPayment(
     purchaseId: string,
     pack: GemPack,
@@ -195,7 +211,14 @@ export function GemStore({
       });
 
       razorpay.on("payment.failed", (response) => {
-        setError(response.error?.description ?? "Payment failed. No gems were added.");
+        const detail = response.error?.description?.trim();
+        void reportFailure(
+          data.purchaseId as string,
+          data.orderId as string,
+          detail
+            ? `Payment failed — no gems were added. ${detail}`
+            : "Payment failed — no gems were added. You can try again.",
+        );
         setPendingPack(null);
         setConfirming(false);
       });

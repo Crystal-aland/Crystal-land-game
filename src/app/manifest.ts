@@ -1,0 +1,33 @@
+import type { MetadataRoute } from "next";
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    id: "/",
+    name: "Neon Rift — Arcade space shooter",
+    short_name: "Neon Rift",
+    description:
+      "Fly, shoot and collect gems in Neon Rift. Earn gems every run, upgrade your ship, and climb the global leaderboard.",
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+    display_override: ["standalone", "minimal-ui"],
+    background_color: "#05060f",
+    theme_color: "#05060f",
+    categories: ["games", "entertainment"],
+    icons: [
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      {
+        src: "/icons/icon-maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
+    ],
+    shortcuts: [
+      { name: "Play a run", short_name: "Play", url: "/play" },
+      { name: "Gem store", short_name: "Gems", url: "/gems" },
+      { name: "Leaderboard", short_name: "Ranks", url: "/leaderboard" },
+    ],
+  };
+}

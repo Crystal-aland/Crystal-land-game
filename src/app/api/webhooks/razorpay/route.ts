@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { fulfillPurchase, getPurchaseByProviderRef } from "@/lib/payments";
+import { fulfillPurchase, getPurchaseByProviderRef, markPurchaseFailed } from "@/lib/payments";
 
 export const runtime = "nodejs";
 
@@ -51,6 +51,18 @@ export async function POST(request: Request) {
   }
 
   try {
+    if (body.event === "payment.failed" || body.event === "order.payment.failed") {
+      const payment = body.payload?.payment?.entity;
+      const orderId = payment?.order_id ?? body.payload?.order?.entity?.id;
+      if (orderId) {
+        const purchase = await getPurchaseByProviderRef(orderId);
+        if (purchase && purchase.status !== "paid") {
+          await markPurchaseFailed(purchase.id);
+        }
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     if (body.event === "payment.captured" || body.event === "order.paid") {
       const payment = body.payload?.payment?.entity;
       const orderId = payment?.order_id ?? body.payload?.order?.entity?.id;

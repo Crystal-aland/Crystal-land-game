@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { getPurchaseForUser, fulfillPurchase } from "@/lib/payments";
+import {
+  getPurchaseForUser,
+  fulfillPurchase,
+  markPurchaseFailed,
+} from "@/lib/payments";
 import { getRazorpayPayment } from "@/lib/razorpay";
 
 export const runtime = "nodejs";
@@ -48,6 +52,13 @@ export async function POST(request: Request) {
       payment.status !== "captured"
     ) {
       console.error("[payments] confirmation rejected", purchase.id, payment.status);
+      if (payment.status === "failed") {
+        await markPurchaseFailed(purchase.id);
+        return NextResponse.json(
+          { error: "Payment failed. No gems were added.", gemsAdded: 0 },
+          { status: 400 },
+        );
+      }
       return NextResponse.json(
         { error: "Payment is not captured yet. If money left your account, it will settle shortly." },
         { status: 400 },

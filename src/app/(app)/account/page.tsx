@@ -4,6 +4,7 @@ import { ArrowUpRight, Gem, Receipt, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GemGlyph } from "@/components/brand";
 import { AccountSettings } from "@/components/account/account-settings";
+import { InstallAppButton } from "@/components/install-app-button";
 import { getSession } from "@/lib/session";
 import { ensureProfile, getGemHistory } from "@/lib/game/economy";
 import { formatDate, formatGems, formatRelative } from "@/lib/format";
@@ -145,6 +146,10 @@ export default async function AccountPage() {
           )}
         </div>
       </div>
+
+      <section className="panel rounded-2xl p-6">
+        <InstallAppButton />
+      </section>
     </div>
   );
 }
