@@ -19,11 +19,12 @@ import { BrandLink, GemGlyph, ShipGlyph } from "@/components/brand";
 import { PublicHeader } from "@/components/public-header";
 import { getSession } from "@/lib/session";
 import {
+  GEM_COLORS,
   GEM_PACKS,
   SHIPS,
   UPGRADES,
-  packBonus,
   upgradeEffect,
+  type GemColor,
 } from "@/lib/game/config";
 import { formatGems, formatINR } from "@/lib/format";
 
@@ -40,6 +41,12 @@ const ICONS: Record<string, LucideIcon> = {
   "git-fork": GitFork,
   magnet: Magnet,
   gem: Gem,
+};
+
+const GEM_COLOR_STYLES: Record<GemColor, string> = {
+  white: "border-slate-200/30 bg-slate-100/10 text-slate-100",
+  black: "border-violet-300/25 bg-[#0b0918] text-violet-200",
+  green: "border-emerald-300/25 bg-emerald-400/10 text-emerald-300",
 };
 
 const LOOP = [
@@ -292,33 +299,44 @@ export default async function Home() {
               </Button>
             </div>
 
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {GEM_PACKS.map((pack) => {
-                const bonus = packBonus(pack);
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {GEM_COLORS.map((color) => {
+                const packs = GEM_PACKS.filter((pack) => pack.color === color.id);
                 return (
-                  <div
-                    key={pack.id}
-                    className="panel panel-hover flex items-center justify-between gap-4 rounded-xl p-4"
-                  >
+                  <div key={color.id} className="panel rounded-2xl p-5">
                     <div className="flex items-center gap-3">
-                      <span className="grid size-10 place-items-center rounded-xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300">
+                      <span
+                        className={`grid size-10 place-items-center rounded-xl border ${GEM_COLOR_STYLES[color.id]}`}
+                      >
                         <GemGlyph className="size-5" />
                       </span>
                       <div>
-                        <p className="font-display text-sm font-semibold">{pack.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatGems(pack.gems)} gems
-                          {bonus > 0 ? ` · +${bonus}%` : ""}
-                        </p>
+                        <h3 className="font-display text-sm font-semibold tracking-wide">{color.name}</h3>
+                        <p className="text-xs text-muted-foreground">{color.blurb}</p>
                       </div>
                     </div>
-                    <p className="font-display text-base font-bold tabular-nums">{formatINR(pack.amountPaise)}</p>
+                    <ul className="mt-4 divide-y divide-white/[0.06]">
+                      {packs.map((pack) => (
+                        <li key={pack.id}>
+                          <Link
+                            href={storeHref}
+                            className="flex items-center justify-between gap-3 rounded-lg px-1.5 py-2.5 text-sm transition-colors hover:bg-white/[0.04]"
+                          >
+                            <span className="tabular-nums">{formatGems(pack.gems)} gems</span>
+                            <span className="font-display font-semibold tabular-nums">
+                              {formatINR(pack.amountPaise)}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 );
               })}
             </div>
             <p className="mt-4 text-center text-xs text-muted-foreground">
-              Secure checkout by Razorpay. Gems are added after payment is captured and verified.
+              Every gem is worth ₹1. Colours are cosmetic and share one balance. Secure checkout by
+              Razorpay; gems are added after payment is captured and verified.
             </p>
           </div>
         </section>

@@ -157,8 +157,23 @@ export const SHIP_BY_ID = Object.fromEntries(SHIPS.map((ship) => [ship.id, ship]
   ShipDef
 >;
 
+export type GemColor = "white" | "black" | "green";
+
+export interface GemColorDef {
+  id: GemColor;
+  name: string;
+  blurb: string;
+}
+
+export const GEM_COLORS: GemColorDef[] = [
+  { id: "white", name: "White gems", blurb: "Bright, clean and ready for any upgrade." },
+  { id: "black", name: "Black gems", blurb: "Obsidian shards with a violet core." },
+  { id: "green", name: "Green gems", blurb: "High-yield emerald caches for big builds." },
+];
+
 export interface GemPack {
   id: string;
+  color: GemColor;
   name: string;
   gems: number;
   amountPaise: number;
@@ -167,12 +182,70 @@ export interface GemPack {
 }
 
 export const GEM_PACKS: GemPack[] = [
-  { id: "scrap_pouch", name: "Scrap Pouch", gems: 120, amountPaise: 4900, tagline: "A quick top-up" },
-  { id: "circuit_bag", name: "Circuit Bag", gems: 280, amountPaise: 9900, tagline: "Best first buy" },
-  { id: "nova_crate", name: "Nova Crate", gems: 650, amountPaise: 19900, tagline: "For a real upgrade", badge: "Popular" },
-  { id: "quantum_vault", name: "Quantum Vault", gems: 1900, amountPaise: 49900, tagline: "Big spend, big gains" },
-  { id: "rift_cache", name: "Rift Cache", gems: 4500, amountPaise: 99900, tagline: "Serious firepower", badge: "Best value" },
-  { id: "singularity", name: "Singularity", gems: 10000, amountPaise: 199900, tagline: "Endgame arsenal" },
+  {
+    id: "white_500",
+    color: "white",
+    name: "500 White Gems",
+    gems: 500,
+    amountPaise: 50000,
+    tagline: "A bright starter cache",
+  },
+  {
+    id: "white_1500",
+    color: "white",
+    name: "1,500 White Gems",
+    gems: 1500,
+    amountPaise: 150000,
+    tagline: "A steady supply of shards",
+  },
+  {
+    id: "white_3000",
+    color: "white",
+    name: "3,000 White Gems",
+    gems: 3000,
+    amountPaise: 300000,
+    tagline: "Stock the whole hangar",
+  },
+  {
+    id: "black_500",
+    color: "black",
+    name: "500 Black Gems",
+    gems: 500,
+    amountPaise: 50000,
+    tagline: "A pocket of obsidian",
+  },
+  {
+    id: "black_1000",
+    color: "black",
+    name: "1,000 Black Gems",
+    gems: 1000,
+    amountPaise: 100000,
+    tagline: "Dense, dark and valuable",
+  },
+  {
+    id: "black_2000",
+    color: "black",
+    name: "2,000 Black Gems",
+    gems: 2000,
+    amountPaise: 200000,
+    tagline: "A void-grade reserve",
+  },
+  {
+    id: "green_1500",
+    color: "green",
+    name: "1,500 Green Gems",
+    gems: 1500,
+    amountPaise: 150000,
+    tagline: "Emerald energy for a big build",
+  },
+  {
+    id: "green_3000",
+    color: "green",
+    name: "3,000 Green Gems",
+    gems: 3000,
+    amountPaise: 300000,
+    tagline: "The full emerald vault",
+  },
 ];
 
 export const GEM_PACK_BY_ID = Object.fromEntries(GEM_PACKS.map((pack) => [pack.id, pack])) as Record<
@@ -202,9 +275,4 @@ export function runGemReward({
 
 export function reviveCost(revives: number): number {
   return 100 * Math.pow(2, Math.max(0, Math.min(revives, 5)));
-}
-
-export function packBonus(pack: GemPack): number {
-  const baseline = 120 / 49;
-  return Math.round(((pack.gems / (pack.amountPaise / 100)) / baseline - 1) * 100);
 }

@@ -46,16 +46,20 @@ A run pays **run reward = floor(score / 100) + wave × 10 + gems collected**, mu
 ### Buying gems (real money)
 Server-defined packs, Razorpay test/live. The client sends only a product ID; the server owns price and gem amount.
 
-| Pack | Price (INR) | Gems | Value |
-| --- | --- | --- | --- |
-| Scrap Pouch | ₹49 | 120 | Starter |
-| Circuit Bag | ₹99 | 280 | +17% |
-| Nova Crate | ₹199 | 650 | +36% |
-| Quantum Vault | ₹499 | 1,900 | +56% |
-| Rift Cache | ₹999 | 4,500 | +88% |
-| Singularity | ₹1,999 | 10,000 | +104% |
+Three gem colours (white, black, green), one shared balance. Every gem is worth ₹1; colour is presentation, not a separate currency.
 
-One-time, repeatable purchases. Amounts are stored in **paise** (integer). Access is granted exactly once per order by an idempotent `fulfillPurchase` function used by both confirmation and the webhook.
+| Colour | Pack | Price (INR) | Gems |
+| --- | --- | --- | --- |
+| White | White 500 | ₹500 | 500 |
+| White | White 1,500 | ₹1,500 | 1,500 |
+| White | White 3,000 | ₹3,000 | 3,000 |
+| Black | Black 500 | ₹500 | 500 |
+| Black | Black 1,000 | ₹1,000 | 1,000 |
+| Black | Black 2,000 | ₹2,000 | 2,000 |
+| Green | Green 1,500 | ₹1,500 | 1,500 |
+| Green | Green 3,000 | ₹3,000 | 3,000 |
+
+One-time, repeatable purchases. Amounts are stored in **paise** (integer). Access is granted exactly once per order by an idempotent `fulfillPurchase` function used by both confirmation and the webhook. Failed payments are marked `failed` and never touch the balance; a later captured payment still credits exactly once.
 
 ## 4. Upgrade tracks
 

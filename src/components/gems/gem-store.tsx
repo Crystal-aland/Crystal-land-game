@@ -18,8 +18,9 @@ import { Button } from "@/components/ui/button";
 import { GemGlyph } from "@/components/brand";
 import { RefreshButton } from "@/components/refresh-button";
 import {
+  GEM_COLORS,
   GEM_PACKS,
-  packBonus,
+  type GemColor,
   type GemPack,
 } from "@/lib/game/config";
 import { formatDate, formatGems, formatINR } from "@/lib/format";
@@ -40,6 +41,33 @@ interface RazorpayInstance {
 }
 
 type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayInstance;
+
+const COLOR_THEME: Record<
+  GemColor,
+  { chip: string; card: string; icon: string; accent: string; button: string }
+> = {
+  white: {
+    chip: "border-slate-200/35 bg-slate-100/10 text-slate-100",
+    card: "border-slate-200/20",
+    icon: "border-slate-200/25 bg-slate-100/10 text-slate-100 shadow-[0_0_30px_-12px_rgba(226,232,240,0.8)]",
+    accent: "text-slate-100",
+    button: "bg-slate-100 text-[#0b1220] hover:bg-white",
+  },
+  black: {
+    chip: "border-violet-300/30 bg-[#0b0918] text-violet-200",
+    card: "border-violet-300/20",
+    icon: "border-violet-300/25 bg-[#0b0918] text-violet-200 shadow-[0_0_30px_-12px_rgba(167,139,250,0.9)]",
+    accent: "text-violet-200",
+    button: "bg-violet-300 text-[#140b26] hover:bg-violet-200",
+  },
+  green: {
+    chip: "border-emerald-300/30 bg-emerald-400/10 text-emerald-300",
+    card: "border-emerald-300/25",
+    icon: "border-emerald-300/25 bg-emerald-400/10 text-emerald-300 shadow-[0_0_30px_-12px_rgba(52,211,153,0.9)]",
+    accent: "text-emerald-200",
+    button: "bg-emerald-400 text-[#03140f] hover:bg-emerald-300",
+  },
+};
 
 let scriptPromise: Promise<void> | null = null;
 
@@ -288,85 +316,96 @@ export function GemStore({
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {GEM_PACKS.map((pack) => {
-          const bonus = packBonus(pack);
-          const highlighted = pack.badge === "Popular" || pack.badge === "Best value";
-          const isPending = pendingPack === pack.id;
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-muted-foreground">
+        <GemGlyph className="size-3.5 text-cyan-300" />
+        Three gem colours, one balance. Every gem is worth ₹1 toward upgrades, ships and revives.
+      </div>
+
+      <div className="space-y-8">
+        {GEM_COLORS.map((color) => {
+          const theme = COLOR_THEME[color.id];
+          const packs = GEM_PACKS.filter((pack) => pack.color === color.id);
           return (
-            <div
-              key={pack.id}
-              className={cn(
-                "panel panel-hover relative flex flex-col overflow-hidden rounded-2xl p-5",
-                highlighted && "border-cyan-300/30",
-              )}
-            >
-              {pack.badge && (
-                <span
-                  className={cn(
-                    "absolute right-3 top-3 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
-                    pack.badge === "Best value"
-                      ? "border-amber-300/30 bg-amber-300/10 text-amber-200"
-                      : "border-cyan-300/30 bg-cyan-400/10 text-cyan-200",
-                  )}
-                >
-                  {pack.badge}
-                </span>
-              )}
-              <div className="flex items-center gap-3">
-                <span className="grid size-12 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300 shadow-[0_0_30px_-10px_rgba(52,211,153,0.8)]">
-                  <GemGlyph className="size-6" />
+            <section key={color.id} aria-labelledby={`gem-color-${color.id}`}>
+              <div className="mb-3 flex items-center gap-3">
+                <span className={cn("grid size-9 place-items-center rounded-xl border", theme.chip)}>
+                  <GemGlyph className="size-4" />
                 </span>
                 <div>
-                  <h2 className="font-display text-sm font-semibold tracking-wide">{pack.name}</h2>
-                  <p className="text-xs text-muted-foreground">{pack.tagline}</p>
+                  <h2
+                    id={`gem-color-${color.id}`}
+                    className="font-display text-sm font-semibold tracking-wide"
+                  >
+                    {color.name}
+                  </h2>
+                  <p className="text-xs text-muted-foreground">{color.blurb}</p>
                 </div>
               </div>
 
-              <div className="mt-5 flex items-end gap-2">
-                <span className="font-display text-3xl font-bold tabular-nums text-emerald-200">
-                  {formatGems(pack.gems)}
-                </span>
-                <span className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  gems
-                </span>
-                {bonus > 0 && (
-                  <span className="mb-1 ml-auto rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
-                    +{bonus}%
-                  </span>
-                )}
-              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {packs.map((pack) => {
+                  const isPending = pendingPack === pack.id;
+                  return (
+                    <div
+                      key={pack.id}
+                      className={cn(
+                        "panel panel-hover relative flex flex-col overflow-hidden rounded-2xl p-5",
+                        theme.card,
+                      )}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className={cn("grid size-12 place-items-center rounded-2xl border", theme.icon)}>
+                          <GemGlyph className="size-6" />
+                        </span>
+                        <div>
+                          <h3 className="font-display text-sm font-semibold tracking-wide">{pack.name}</h3>
+                          <p className="text-xs text-muted-foreground">{pack.tagline}</p>
+                        </div>
+                      </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
-                <div>
-                  <p className="font-display text-lg font-semibold tabular-nums">{formatINR(pack.amountPaise)}</p>
-                  <p className="text-[11px] text-muted-foreground">one-time purchase</p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void buyPack(pack)}
-                  className={cn(
-                    "h-9 rounded-lg",
-                    highlighted
-                      ? "bg-cyan-300 text-[#031018] hover:bg-cyan-200"
-                      : "bg-white/10 text-foreground hover:bg-white/15",
-                  )}
-                >
-                  {isPending ? (
-                    <>
-                      <Loader2 className="animate-spin" />
-                      {confirming ? "Confirming…" : "Opening…"}
-                    </>
-                  ) : (
-                    <>
-                      <Gem className="size-3.5" /> Buy
-                    </>
-                  )}
-                </Button>
+                      <div className="mt-5 flex items-end gap-2">
+                        <span className={cn("font-display text-3xl font-bold tabular-nums", theme.accent)}>
+                          {formatGems(pack.gems)}
+                        </span>
+                        <span className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                          gems
+                        </span>
+                        <span className="mb-1 ml-auto rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          ₹1 per gem
+                        </span>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
+                        <div>
+                          <p className="font-display text-lg font-semibold tabular-nums">
+                            {formatINR(pack.amountPaise)}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">one-time purchase</p>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void buyPack(pack)}
+                          className={cn("h-9 rounded-lg", theme.button)}
+                        >
+                          {isPending ? (
+                            <>
+                              <Loader2 className="animate-spin" />
+                              {confirming ? "Confirming…" : "Opening…"}
+                            </>
+                          ) : (
+                            <>
+                              <Gem className="size-3.5" /> Buy
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            </div>
+            </section>
           );
         })}
       </div>
