@@ -71,6 +71,7 @@ jobs:
               echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
             } >> "$GITHUB_ENV"
             echo "Release signing configured from repository secrets."
+            echo "RELEASE_SIGNED=1" >> "$GITHUB_ENV"
           else
             echo "No signing secrets configured; the APK will be debug-signed."
           fi
@@ -88,6 +89,7 @@ jobs:
           if-no-files-found: error
 
       - name: Create GitHub release
+        if: env.RELEASE_SIGNED == '1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}

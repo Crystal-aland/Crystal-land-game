@@ -35,7 +35,7 @@ const headers = {
   Authorization: `Bearer ${token}`,
   Accept: "application/vnd.github+json",
   "X-GitHub-Api-Version": "2022-11-28",
-  "User-Agent": "neon-rift-release-script",
+  "User-Agent": "crystal-land-release-script",
 };
 
 async function api(path, init = {}) {
@@ -48,7 +48,7 @@ async function api(path, init = {}) {
   return data;
 }
 
-const releaseName = `Neon Rift ${tag}`;
+const releaseName = `Crystal Land ${tag}`;
 let release = null;
 
 const existing = await api(`/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`).catch(() => null);
