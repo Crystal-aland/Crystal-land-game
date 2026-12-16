@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/session";
-import { buyShip, buyUpgrade, selectShip } from "@/lib/game/economy";
+import { balancesOf, buyShip, buyUpgrade, ensureProfile, selectShip } from "@/lib/game/economy";
+import type { GemBalances } from "@/lib/game/config";
 
 export type ShopActionResult =
-  | { ok: true; balance: number; level?: number; shipId?: string }
+  | { ok: true; balances: GemBalances; level?: number; shipId?: string }
   | { ok: false; error: string };
 
 export async function purchaseUpgradeAction(upgradeId: string): Promise<ShopActionResult> {
@@ -16,7 +17,7 @@ export async function purchaseUpgradeAction(upgradeId: string): Promise<ShopActi
   if (!result.ok) return result;
 
   revalidatePath("/", "layout");
-  return { ok: true, balance: result.balance, level: result.level };
+  return { ok: true, balances: result.balances, level: result.level };
 }
 
 export async function purchaseShipAction(shipId: string): Promise<ShopActionResult> {
@@ -27,7 +28,7 @@ export async function purchaseShipAction(shipId: string): Promise<ShopActionResu
   if (!result.ok) return result;
 
   revalidatePath("/", "layout");
-  return { ok: true, balance: result.balance, shipId };
+  return { ok: true, balances: result.balances, shipId };
 }
 
 export async function selectShipAction(shipId: string): Promise<ShopActionResult> {
@@ -37,6 +38,7 @@ export async function selectShipAction(shipId: string): Promise<ShopActionResult
   const result = await selectShip(session.user.id, shipId);
   if (!result.ok) return result;
 
+  const profile = await ensureProfile(session.user.id);
   revalidatePath("/", "layout");
-  return { ok: true, balance: 0, shipId };
+  return { ok: true, balances: balancesOf(profile), shipId };
 }

@@ -24,9 +24,12 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { GemGlyph, ShipGlyph } from "@/components/brand";
+import { BalanceList, GemAmount } from "@/components/gem-color";
 import {
+  GEM_COLORS,
   reviveCost,
   UPGRADES,
+  type GemBalances,
   type ShipDef,
 } from "@/lib/game/config";
 import { formatGems } from "@/lib/format";
@@ -36,6 +39,8 @@ import { SfxEngine } from "./audio";
 
 interface RunResult {
   gemsEarned: number;
+  earned: GemBalances;
+  balances: GemBalances;
   balance: number;
   highScore: number;
   isNewHighScore: boolean;
@@ -48,13 +53,13 @@ const MAX_REVIVES = 2;
 export function PlayScreen({
   upgrades,
   ship,
-  initialGems,
+  initialBalances,
   initialHighScore,
   autoStart = false,
 }: {
   upgrades: Record<string, number>;
   ship: ShipDef;
-  initialGems: number;
+  initialBalances: GemBalances;
   initialHighScore: number;
   autoStart?: boolean;
 }) {
@@ -86,7 +91,7 @@ export function PlayScreen({
   const [hud, setHud] = useState<HudState>(initialHud);
   const [stats, setStats] = useState<RunStats | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
-  const [gems, setGems] = useState(initialGems);
+  const [balances, setBalances] = useState(initialBalances);
   const [bestScore, setBestScore] = useState(initialHighScore);
   const [revives, setRevives] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -200,7 +205,7 @@ export function PlayScreen({
           return;
         }
         setResult(data);
-        setGems(data.balance);
+        setBalances(data.balances);
         setBestScore(data.highScore);
         engineRef.current?.stop();
         toast.success(`Run banked: +${formatGems(data.gemsEarned)} gems.`);
@@ -239,12 +244,17 @@ export function PlayScreen({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ revives }),
       });
-      const data = (await response.json()) as { balance?: number; error?: string };
-      if (!response.ok || typeof data.balance !== "number") {
+      const data = (await response.json()) as {
+        balances?: GemBalances;
+        balance?: number;
+        error?: string;
+      };
+      if (!response.ok || (!data.balances && typeof data.balance !== "number")) {
         setError(data.error ?? "Could not revive. Try again.");
         return;
       }
-      setGems(data.balance);
+      if (data.balances) setBalances(data.balances);
+      else setBalances((current) => ({ ...current, white: data.balance as number }));
       setRevives((value) => value + 1);
       setStats(null);
       engineRef.current?.revive();
@@ -261,7 +271,7 @@ export function PlayScreen({
   const showPaused = !result && !submitting && mode === "paused";
   const showDead = !result && !submitting && mode === "dead";
   const nextReviveCost = reviveCost(revives);
-  const canRevive = revives < MAX_REVIVES && gems >= nextReviveCost;
+  const canRevive = revives < MAX_REVIVES && balances.white >= nextReviveCost;
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -271,12 +281,10 @@ export function PlayScreen({
           <h1 className="font-display text-2xl font-bold tracking-tight">Survive the waves</h1>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1 font-medium tabular-nums text-emerald-200">
-            <GemGlyph className="size-3" /> {formatGems(gems)}
-          </span>
-          <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-medium tabular-nums">
+          <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-medium tabular-nums sm:flex">
             <Trophy className="size-3" /> {formatGems(bestScore)}
           </span>
+          <BalanceList balances={balances} compact />
         </div>
       </div>
 
@@ -308,8 +316,9 @@ export function PlayScreen({
                   <Play className="fill-current" /> Launch run
                 </Button>
                 <p className="mt-2 text-[11px] text-muted-foreground">
-                  High score {formatGems(bestScore)} · {formatGems(gems)} gems ready
+                  High score {formatGems(bestScore)}
                 </p>
+                <BalanceList balances={balances} compact className="mt-2 justify-center" />
 
                 <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-muted-foreground">
                   Auto-fire is always on. Fly through gems, clear waves, and bank everything you collect
@@ -432,8 +441,8 @@ export function PlayScreen({
                       {revivePending
                         ? "Reviving…"
                         : canRevive
-                          ? `Revive · ${formatGems(nextReviveCost)} gems`
-                          : `Need ${formatGems(Math.max(0, nextReviveCost - gems))} more gems`}
+                          ? `Revive · ${formatGems(nextReviveCost)} white gems`
+                          : `Need ${formatGems(Math.max(0, nextReviveCost - balances.white))} more white gems`}
                     </Button>
                   )}
                   <Button
@@ -477,9 +486,27 @@ export function PlayScreen({
                   <p className="font-display text-4xl font-bold tabular-nums text-emerald-200">
                     +{formatGems(result.gemsEarned)}
                   </p>
-                  <p className="mt-1 text-xs text-emerald-100/70">
-                    New balance {formatGems(result.balance)} gems
-                  </p>
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    {GEM_COLORS.map((color) => (
+                      <div
+                        key={color.id}
+                        className="rounded-lg border border-white/10 bg-black/20 px-2 py-1.5"
+                      >
+                        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                          {color.id}
+                        </p>
+                        <GemAmount
+                          color={color.id}
+                          amount={`+${formatGems(result.earned[color.id])}`}
+                          className="font-display text-sm font-semibold"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <span className="text-[11px] text-emerald-100/70">New wallets</span>
+                    <BalanceList balances={balances} compact />
+                  </div>
                 </div>
 
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">

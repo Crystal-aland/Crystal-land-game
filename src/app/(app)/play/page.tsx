@@ -23,7 +23,11 @@ export default async function PlayPage({
     <PlayScreen
       upgrades={profile.upgrades}
       ship={ship}
-      initialGems={profile.gems}
+      initialBalances={{
+        white: profile.whiteGems,
+        black: profile.blackGems,
+        green: profile.greenGems,
+      }}
       initialHighScore={profile.highScore}
       autoStart={params.start === "1"}
     />

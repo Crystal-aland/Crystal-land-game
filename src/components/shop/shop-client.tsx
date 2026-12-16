@@ -21,10 +21,19 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ShipGlyph, GemGlyph } from "@/components/brand";
 import {
-  UPGRADE_BY_ID,
+  BalanceList,
+  GEM_BUTTON,
+  GEM_CHIP,
+  GEM_ICON_BOX,
+  GEM_TEXT,
+  gemColorName,
+} from "@/components/gem-color";
+import {
   UPGRADE_BY_ID as upgradeDefs,
   upgradeCost,
   upgradeEffect,
+  type GemBalances,
+  type GemColor,
   type ShipDef,
   type UpgradeDef,
 } from "@/lib/game/config";
@@ -56,16 +65,16 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 export function ShopClient({
-  initialBalance,
+  initialBalances,
   initialUpgrades,
   initialShips,
 }: {
-  initialBalance: number;
+  initialBalances: GemBalances;
   initialUpgrades: UpgradeView[];
   initialShips: ShipView[];
 }) {
   const router = useRouter();
-  const [balance, setBalance] = useState(initialBalance);
+  const [balances, setBalances] = useState(initialBalances);
   const [upgrades, setUpgrades] = useState(initialUpgrades);
   const [ships, setShips] = useState(initialShips);
   const [pending, setPending] = useState<string | null>(null);
@@ -99,7 +108,7 @@ export function ShopClient({
             : item,
         ),
       );
-      setBalance(result.balance);
+      setBalances(result.balances);
       toast.success(`${upgrade.name} upgraded to level ${newLevel}.`);
       refreshHeader();
     } catch {
@@ -119,6 +128,7 @@ export function ShopClient({
           toast.error(result.error);
           return;
         }
+        setBalances(result.balances);
         setShips((current) =>
           current.map((item) => ({ ...item, selected: item.id === ship.id })),
         );
@@ -129,6 +139,7 @@ export function ShopClient({
           toast.error(result.error);
           return;
         }
+        setBalances(result.balances);
         setShips((current) =>
           current.map((item) =>
             item.id === ship.id
@@ -136,7 +147,6 @@ export function ShopClient({
               : { ...item, selected: false },
           ),
         );
-        setBalance(result.balance);
         toast.success(`${ship.name} unlocked and equipped.`);
       }
       refreshHeader();
@@ -154,15 +164,12 @@ export function ShopClient({
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Ship shop</p>
           <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Upgrade the rift runner</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Permanent upgrades and cosmetic ships, paid with gems you earn in runs.
+            White, black and green gems each unlock different upgrades and ships.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="flex h-10 items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-400/10 px-4 text-sm font-semibold text-emerald-200">
-            <GemGlyph className="size-4" />
-            <span className="tabular-nums">{formatGems(balance)}</span>
-          </span>
-          <Button asChild className="rounded-lg bg-emerald-400 text-[#03140f] hover:bg-emerald-300">
+        <div className="flex flex-wrap items-center gap-2">
+          <BalanceList balances={balances} />
+          <Button asChild className="h-10 rounded-lg bg-emerald-400 text-[#03140f] hover:bg-emerald-300">
             <Link href="/gems">Buy gems</Link>
           </Button>
         </div>
@@ -182,19 +189,36 @@ export function ShopClient({
           <div className="grid gap-4 sm:grid-cols-2">
             {upgrades.map((upgrade) => {
               const Icon = ICONS[upgrade.icon] ?? Sparkles;
+              const currency: GemColor = upgrade.currency;
               const maxed = upgrade.cost === null || upgrade.level >= upgrade.maxLevel;
-              const affordable = !maxed && balance >= (upgrade.cost ?? 0);
+              const have = balances[currency];
+              const affordable = !maxed && have >= (upgrade.cost ?? 0);
               const busy = pending === `upgrade:${upgrade.id}`;
               return (
                 <div key={upgrade.id} className="panel panel-hover flex flex-col rounded-2xl p-5">
                   <div className="flex items-start gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-400/5 text-cyan-300">
+                    <span
+                      className={cn(
+                        "grid size-10 shrink-0 place-items-center rounded-xl border",
+                        GEM_ICON_BOX[currency],
+                      )}
+                    >
                       <Icon className="size-5" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <h2 className="font-display text-sm font-semibold tracking-wide">{upgrade.name}</h2>
-                        <span className="text-xs tabular-nums text-muted-foreground">
+                        <h2 className="flex flex-wrap items-center gap-2 font-display text-sm font-semibold tracking-wide">
+                          {upgrade.name}
+                          <span
+                            className={cn(
+                              "rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize",
+                              GEM_CHIP[currency],
+                            )}
+                          >
+                            {currency}
+                          </span>
+                        </h2>
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                           Lv {upgrade.level}/{upgrade.maxLevel}
                         </span>
                       </div>
@@ -232,7 +256,7 @@ export function ShopClient({
                     ) : affordable ? (
                       <Button
                         size="sm"
-                        className="h-9 rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200"
+                        className={cn("h-9 rounded-lg", GEM_BUTTON[currency])}
                         disabled={busy}
                         onClick={() => void handleUpgrade(upgrade)}
                       >
@@ -247,7 +271,7 @@ export function ShopClient({
                         className="h-9 rounded-lg border-white/15 bg-white/[0.03] text-xs"
                       >
                         <Link href="/gems">
-                          <Lock /> Need {formatGems((upgrade.cost ?? 0) - balance)}
+                          <Lock /> Need {formatGems((upgrade.cost ?? 0) - have)} {currency}
                         </Link>
                       </Button>
                     )}
@@ -262,7 +286,9 @@ export function ShopClient({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {ships.map((ship) => {
               const busy = pending === `ship:${ship.id}`;
-              const affordable = balance >= ship.cost;
+              const currency: GemColor = ship.currency;
+              const have = balances[currency];
+              const affordable = have >= ship.cost;
               return (
                 <div
                   key={ship.id}
@@ -289,6 +315,16 @@ export function ShopClient({
                       {ship.name}
                     </h2>
                     <p className="mt-1 min-h-10 text-xs text-muted-foreground">{ship.blurb}</p>
+                    {ship.cost > 0 && (
+                      <p
+                        className={cn(
+                          "mt-2 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize",
+                          GEM_CHIP[currency],
+                        )}
+                      >
+                        <GemGlyph className="size-3" /> {gemColorName(currency)}
+                      </p>
+                    )}
                   </div>
                   <div className="mt-4">
                     {ship.owned ? (
@@ -314,16 +350,23 @@ export function ShopClient({
                     ) : (
                       <Button
                         size="sm"
-                        className="w-full rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200 disabled:bg-white/10 disabled:text-muted-foreground"
+                        className={cn(
+                          "w-full rounded-lg disabled:bg-white/10 disabled:text-muted-foreground",
+                          GEM_BUTTON[currency],
+                        )}
                         disabled={!affordable || busy}
                         onClick={() => void handleShip(ship)}
                       >
-                        {busy ? <Loader2 className="animate-spin" /> : <GemGlyph className="size-3.5" />}
+                        {busy ? (
+                          <Loader2 className="animate-spin" />
+                        ) : (
+                          <GemGlyph className={cn("size-3.5", affordable ? null : GEM_TEXT[currency])} />
+                        )}
                         {busy
                           ? "Unlocking…"
                           : affordable
                             ? `Unlock · ${formatGems(ship.cost)}`
-                            : `Need ${formatGems(ship.cost - balance)} gems`}
+                            : `Need ${formatGems(ship.cost - have)} ${currency}`}
                       </Button>
                     )}
                   </div>
@@ -335,7 +378,8 @@ export function ShopClient({
       </Tabs>
 
       <p className="text-center text-xs text-muted-foreground">
-        Upgrades apply from your next run. Cosmetic ships never change damage or speed.
+        Upgrades apply from your next run. Cosmetic ships never change damage or speed. White gems
+        come from every run; black and green gems come from runs in smaller amounts or from gem packs.
       </p>
     </div>
   );

@@ -75,6 +75,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       gems: purchase.gems,
+      color: result.color ?? purchase.gemColor,
       balance: result.balance ?? null,
       alreadyPaid: result.alreadyPaid,
     });

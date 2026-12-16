@@ -14,7 +14,9 @@ export const profiles = pgTable("profiles", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  gems: integer("gems").notNull().default(0),
+  whiteGems: integer("white_gems").notNull().default(0),
+  blackGems: integer("black_gems").notNull().default(0),
+  greenGems: integer("green_gems").notNull().default(0),
   totalGemsEarned: integer("total_gems_earned").notNull().default(0),
   highScore: integer("high_score").notNull().default(0),
   gamesPlayed: integer("games_played").notNull().default(0),
@@ -57,6 +59,7 @@ export const gemTransactions = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    color: text("color").notNull().default("white"),
     delta: integer("delta").notNull(),
     reason: text("reason").notNull(),
     balanceAfter: integer("balance_after").notNull(),
@@ -79,6 +82,7 @@ export const purchases = pgTable(
     amount: bigint("amount", { mode: "number" }).notNull(),
     currency: text("currency").notNull().default("INR"),
     gems: integer("gems").notNull().default(0),
+    gemColor: text("gem_color").notNull().default("white"),
     status: text("status").notNull().default("created"),
     provider: text("provider").notNull().default("razorpay"),
     providerRef: text("provider_ref").unique(),

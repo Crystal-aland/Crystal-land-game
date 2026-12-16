@@ -56,6 +56,7 @@ export async function POST(request: Request) {
         amount: pack.amountPaise,
         currency: "INR",
         gems: pack.gems,
+        gemColor: pack.color,
         status: "created",
         provider: "razorpay",
       })
@@ -91,6 +92,7 @@ export async function POST(request: Request) {
       keyId,
       packName: pack.name,
       gems: pack.gems,
+      color: pack.color,
       prefill: {
         name: session.user.name,
         email: session.user.email,

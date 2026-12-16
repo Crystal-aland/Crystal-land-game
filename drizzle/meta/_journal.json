@@ -15,6 +15,13 @@
       "when": 1797413280687,
       "tag": "0001_strong_green_goblin",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797422765523,
+      "tag": "0002_gem_colors",
+      "breakpoints": true
     }
   ]
 }

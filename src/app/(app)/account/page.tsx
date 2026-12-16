@@ -3,10 +3,11 @@ import type { Metadata } from "next";
 import { ArrowUpRight, Gem, Receipt, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GemGlyph } from "@/components/brand";
+import { BalanceCard, GEM_TEXT, GemAmount } from "@/components/gem-color";
 import { AccountSettings } from "@/components/account/account-settings";
 import { InstallAppButton } from "@/components/install-app-button";
 import { getSession } from "@/lib/session";
-import { ensureProfile, getGemHistory } from "@/lib/game/economy";
+import { ensureProfile, getGemHistory, normalizeGemColor } from "@/lib/game/economy";
 import { formatDate, formatGems, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,12 @@ export default async function AccountPage() {
   if (!session) return null;
   const profile = await ensureProfile(session.user.id);
   const history = await getGemHistory(session.user.id, 12);
+  const balances = {
+    white: profile.whiteGems,
+    black: profile.blackGems,
+    green: profile.greenGems,
+  };
+  const totalGems = balances.white + balances.black + balances.green;
 
   return (
     <div className="space-y-6">
@@ -56,7 +63,7 @@ export default async function AccountPage() {
                 <Gem className="size-3" /> Gems
               </p>
               <p className="mt-1 font-display text-lg font-bold tabular-nums text-emerald-200">
-                {formatGems(profile.gems)}
+                {formatGems(totalGems)}
               </p>
             </div>
             <div>
@@ -76,6 +83,8 @@ export default async function AccountPage() {
               </p>
             </div>
           </div>
+
+          <BalanceCard balances={balances} className="mt-5" />
 
           <div className="mt-5 flex flex-wrap gap-2">
             <Button asChild size="sm" className="rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200">
@@ -110,38 +119,42 @@ export default async function AccountPage() {
             </div>
           ) : (
             <ul className="mt-3 divide-y divide-white/[0.06]">
-              {history.map((entry) => (
-                <li key={entry.id} className="flex items-center gap-3 py-3">
-                  <span
-                    className={cn(
-                      "grid size-8 shrink-0 place-items-center rounded-lg border",
-                      entry.delta > 0
-                        ? "border-emerald-300/20 bg-emerald-400/10 text-emerald-200"
-                        : "border-white/10 bg-white/[0.04] text-muted-foreground",
-                    )}
-                  >
-                    <GemGlyph className="size-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{entry.reason}</p>
-                    <p className="text-xs text-muted-foreground">{formatRelative(entry.createdAt)}</p>
-                  </div>
-                  <div className="text-right">
-                    <p
+              {history.map((entry) => {
+                const color = normalizeGemColor(entry.color);
+                return (
+                  <li key={entry.id} className="flex items-center gap-3 py-3">
+                    <span
                       className={cn(
-                        "text-sm font-semibold tabular-nums",
-                        entry.delta > 0 ? "text-emerald-200" : "text-foreground",
+                        "grid size-8 shrink-0 place-items-center rounded-lg border",
+                        entry.delta > 0
+                          ? "border-emerald-300/20 bg-emerald-400/10 text-emerald-200"
+                          : "border-white/10 bg-white/[0.04] text-muted-foreground",
                       )}
                     >
-                      {entry.delta > 0 ? "+" : ""}
-                      {formatGems(entry.delta)}
-                    </p>
-                    <p className="text-[11px] tabular-nums text-muted-foreground">
-                      bal {formatGems(entry.balanceAfter)}
-                    </p>
-                  </div>
-                </li>
-              ))}
+                      <GemGlyph className={cn("size-4", entry.delta > 0 ? GEM_TEXT[color] : null)} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm">{entry.reason}</p>
+                      <p className="text-xs text-muted-foreground">
+                        <span className="capitalize">{color}</span> · {formatRelative(entry.createdAt)}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <GemAmount
+                        color={color}
+                        amount={`${entry.delta > 0 ? "+" : ""}${formatGems(entry.delta)}`}
+                        className={cn(
+                          "justify-end text-sm font-semibold",
+                          entry.delta > 0 ? GEM_TEXT[color] : "text-foreground",
+                        )}
+                      />
+                      <p className="text-[11px] tabular-nums text-muted-foreground">
+                        bal {formatGems(entry.balanceAfter)}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

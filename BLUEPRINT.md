@@ -34,19 +34,26 @@
 ## 3. Gem economy
 
 ### Earning
-A run pays **run reward = floor(score / 100) + wave × 10 + gems collected**, multiplied by the `gemBoost` upgrade, capped at 2,000 per run. Rewards are computed and capped server-side; the client only submits raw run stats.
+A run pays **run reward = floor(score / 100) + wave × 10 + gems collected**, multiplied by the `gemBoost` upgrade, capped at 2,000 per run. Rewards are computed and capped server-side; the client only submits raw run stats. Each payout is split into three wallets: **60% white, 26% black, 14% green** (fractions floor, remainder to white).
+
+### Wallets
+Three separate balances: white, black and green. Different items cost different colours. Every gem is worth ₹1.
 
 ### Spending
-| Sink | Detail |
-| --- | --- |
-| **Upgrades** | Six permanent upgrade tracks, each with multiple levels and an escalating gem cost. |
-| **Ships** | Four cosmetic ships with distinct silhouettes, colours and engine trails. |
-| **Revive** | In-run second chance, price rises with each revive. |
+| Sink | Currency | Detail |
+| --- | --- | --- |
+| **Hull Plating / Overclock / Tractor Field** | White | Permanent upgrades, escalating cost. |
+| **Deflector / Split Shot** | Black | Mid-tier upgrades. |
+| **Gem Resonance** | Green | Prestige upgrade. |
+| **Ember** | White | Cosmetic ship. |
+| **Specter** | Black | Cosmetic ship. |
+| **Solstice** | Green | Cosmetic ship. |
+| **Revive** | White | In-run second chance, price rises with each revive. |
 
 ### Buying gems (real money)
-Server-defined packs, Razorpay test/live. The client sends only a product ID; the server owns price and gem amount.
+Server-defined packs, Razorpay test/live. The client sends only a product ID; the server owns price, colour and gem amount. A pack credits its own colour wallet only.
 
-Three gem colours (white, black, green), one shared balance. Every gem is worth ₹1; colour is presentation, not a separate currency.
+Three gem colours (white, black, green), each with its own balance and uses. Every gem is worth ₹1.
 
 | Colour | Pack | Price (INR) | Gems |
 | --- | --- | --- | --- |
@@ -63,23 +70,23 @@ One-time, repeatable purchases. Amounts are stored in **paise** (integer). Acces
 
 ## 4. Upgrade tracks
 
-| Upgrade | Effect per level | Max |
-| --- | --- | --- |
-| Hull Plating | +1 starting hull | 3 |
-| Deflector | +1 shield charge that absorbs a hit | 3 |
-| Overclock | Faster fire rate | 5 |
-| Split Shot | +1 projectile per volley | 3 |
-| Tractor Field | Larger gem pickup radius | 3 |
-| Gem Resonance | +10% run gem reward | 4 |
+| Upgrade | Currency | Effect per level | Max | Base cost |
+| --- | --- | --- | --- | --- |
+| Hull Plating | White | +1 starting hull | 3 | 150 |
+| Deflector | Black | +1 shield charge that absorbs a hit | 3 | 100 |
+| Overclock | White | Faster fire rate | 5 | 120 |
+| Split Shot | Black | +1 projectile per volley | 3 | 160 |
+| Tractor Field | White | Larger gem pickup radius | 3 | 200 |
+| Gem Resonance | Green | +10% run gem reward | 4 | 100 |
 
-Costs start at 120 gems and scale ~1.8× per level, so early upgrades are reachable after a few runs and late levels are a long-term goal.
+Costs scale ~1.8–2× per level, so early upgrades are reachable after a few runs and late levels are a long-term goal.
 
 ## 5. Data model (PostgreSQL / Drizzle)
 
 - `user`, `session`, `account`, `verification` — generated Better Auth tables.
-- `profiles` — one row per user: `gems`, `total_gems_earned`, `high_score`, `games_played`, `selected_ship`, `upgrades` (JSONB level map), timestamps.
-- `purchases` — one row per Razorpay order: product snapshot, `amount` (paise), `gems`, `status`, `provider_ref`, payment ID/method/paid time. `provider_ref` unique.
-- `gem_transactions` — append-only ledger: delta, reason, balance after, purchase/run reference.
+- `profiles` — one row per user: `white_gems`, `black_gems`, `green_gems`, `total_gems_earned`, `high_score`, `games_played`, `selected_ship`, `upgrades` (JSONB level map), timestamps.
+- `purchases` — one row per Razorpay order: product snapshot, `amount` (paise), `gems`, `gem_color`, `status`, `provider_ref`, payment ID/method/paid time. `provider_ref` unique.
+- `gem_transactions` — append-only ledger: `color`, delta, reason, balance after (of that colour), purchase/run reference.
 - `game_runs` — score, wave, gems earned, duration, created time. Powers the global leaderboard and recent runs.
 
 All player tables key on `user_id` (text, FK to `user.id`, cascade where the user owns the row; `set null` on purchases so history survives account deletion).

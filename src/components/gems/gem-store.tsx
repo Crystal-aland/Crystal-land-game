@@ -18,8 +18,17 @@ import { Button } from "@/components/ui/button";
 import { GemGlyph } from "@/components/brand";
 import { RefreshButton } from "@/components/refresh-button";
 import {
+  BalanceList,
+  GEM_BUTTON,
+  GEM_CARD,
+  GEM_ICON_BOX,
+  GEM_TEXT,
+  GemAmount,
+} from "@/components/gem-color";
+import {
   GEM_COLORS,
   GEM_PACKS,
+  type GemBalances,
   type GemColor,
   type GemPack,
 } from "@/lib/game/config";
@@ -41,33 +50,6 @@ interface RazorpayInstance {
 }
 
 type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayInstance;
-
-const COLOR_THEME: Record<
-  GemColor,
-  { chip: string; card: string; icon: string; accent: string; button: string }
-> = {
-  white: {
-    chip: "border-slate-200/35 bg-slate-100/10 text-slate-100",
-    card: "border-slate-200/20",
-    icon: "border-slate-200/25 bg-slate-100/10 text-slate-100 shadow-[0_0_30px_-12px_rgba(226,232,240,0.8)]",
-    accent: "text-slate-100",
-    button: "bg-slate-100 text-[#0b1220] hover:bg-white",
-  },
-  black: {
-    chip: "border-violet-300/30 bg-[#0b0918] text-violet-200",
-    card: "border-violet-300/20",
-    icon: "border-violet-300/25 bg-[#0b0918] text-violet-200 shadow-[0_0_30px_-12px_rgba(167,139,250,0.9)]",
-    accent: "text-violet-200",
-    button: "bg-violet-300 text-[#140b26] hover:bg-violet-200",
-  },
-  green: {
-    chip: "border-emerald-300/30 bg-emerald-400/10 text-emerald-300",
-    card: "border-emerald-300/25",
-    icon: "border-emerald-300/25 bg-emerald-400/10 text-emerald-300 shadow-[0_0_30px_-12px_rgba(52,211,153,0.9)]",
-    accent: "text-emerald-200",
-    button: "bg-emerald-400 text-[#03140f] hover:bg-emerald-300",
-  },
-};
 
 let scriptPromise: Promise<void> | null = null;
 
@@ -98,6 +80,7 @@ export interface PurchaseHistoryItem {
   id: string;
   productName: string;
   gems: number;
+  gemColor: string;
   amount: number;
   currency: string;
   status: string;
@@ -106,19 +89,27 @@ export interface PurchaseHistoryItem {
   createdAt: string | Date;
 }
 
+function toGemColor(value: string): GemColor {
+  return value === "black" || value === "green" ? value : "white";
+}
+
 export function GemStore({
-  initialBalance,
+  initialBalances,
   history,
 }: {
-  initialBalance: number;
+  initialBalances: GemBalances;
   history: PurchaseHistoryItem[];
 }) {
   const router = useRouter();
-  const [balance, setBalance] = useState(initialBalance);
+  const [balances, setBalances] = useState(initialBalances);
   const [pendingPack, setPendingPack] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<{ packName: string; gems: number } | null>(null);
+  const [success, setSuccess] = useState<{
+    packName: string;
+    gems: number;
+    color: GemColor;
+  } | null>(null);
 
   const busy = pendingPack !== null || confirming;
 
@@ -158,6 +149,7 @@ export function GemStore({
       const data = (await res.json()) as {
         balance?: number;
         gems?: number;
+        color?: GemColor;
         error?: string;
       };
       if (!res.ok) {
@@ -167,9 +159,13 @@ export function GemStore({
         );
         return;
       }
-      if (typeof data.balance === "number") setBalance(data.balance);
-      setSuccess({ packName: pack.name, gems: data.gems ?? pack.gems });
-      toast.success(`${data.gems ?? pack.gems} gems added to your account.`);
+      const color = data.color ?? pack.color;
+      if (typeof data.balance === "number") {
+        setBalances((current) => ({ ...current, [color]: data.balance as number }));
+      }
+      const credited = data.gems ?? pack.gems;
+      setSuccess({ packName: pack.name, gems: credited, color });
+      toast.success(`${credited} ${color} gems added to your account.`);
       router.refresh();
     } catch {
       setError(
@@ -223,7 +219,7 @@ export function GemStore({
         amount: data.amount,
         currency: data.currency,
         name: "Neon Rift",
-        description: `${data.gems} gems — ${data.packName}`,
+        description: `${data.gems} ${pack.color} gems — ${data.packName}`,
         order_id: data.orderId,
         prefill: data.prefill,
         theme: { color: "#22d3ee" },
@@ -268,11 +264,8 @@ export function GemStore({
             Buy gems with Razorpay. Every pack is a one-time purchase you can buy again.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="flex h-10 items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-400/10 px-4 text-sm font-semibold text-emerald-200">
-            <GemGlyph className="size-4" />
-            <span className="tabular-nums">{formatGems(balance)}</span>
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <BalanceList balances={balances} />
           <Button asChild variant="outline" className="rounded-lg border-white/15 bg-white/[0.03]">
             <Link href="/shop">
               <Sparkles /> Spend gems
@@ -290,8 +283,9 @@ export function GemStore({
             <Check className="size-4" />
           </span>
           <span>
-            {formatGems(success.gems)} gems added from {success.packName}. New balance:{" "}
-            <strong className="tabular-nums">{formatGems(balance)}</strong>.
+            +{formatGems(success.gems)} {success.color} gems added from {success.packName}. New{" "}
+            {success.color} balance:{" "}
+            <strong className="tabular-nums">{formatGems(balances[success.color])}</strong>.
           </span>
           <Link href="/shop" className="ml-auto text-xs font-medium text-emerald-200 underline-offset-4 hover:underline">
             Spend them
@@ -318,17 +312,23 @@ export function GemStore({
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-muted-foreground">
         <GemGlyph className="size-3.5 text-cyan-300" />
-        Three gem colours, one balance. Every gem is worth ₹1 toward upgrades, ships and revives.
+        Each colour funds different upgrades and ships. Every gem is worth ₹1.
       </div>
 
       <div className="space-y-8">
         {GEM_COLORS.map((color) => {
-          const theme = COLOR_THEME[color.id];
           const packs = GEM_PACKS.filter((pack) => pack.color === color.id);
           return (
             <section key={color.id} aria-labelledby={`gem-color-${color.id}`}>
               <div className="mb-3 flex items-center gap-3">
-                <span className={cn("grid size-9 place-items-center rounded-xl border", theme.chip)}>
+                <span
+                  className={cn(
+                    "grid size-9 place-items-center rounded-xl border",
+                    GEM_CARD[color.id],
+                    GEM_TEXT[color.id],
+                    GEM_ICON_BOX[color.id],
+                  )}
+                >
                   <GemGlyph className="size-4" />
                 </span>
                 <div>
@@ -350,11 +350,16 @@ export function GemStore({
                       key={pack.id}
                       className={cn(
                         "panel panel-hover relative flex flex-col overflow-hidden rounded-2xl p-5",
-                        theme.card,
+                        GEM_CARD[pack.color],
                       )}
                     >
                       <div className="flex items-center gap-3">
-                        <span className={cn("grid size-12 place-items-center rounded-2xl border", theme.icon)}>
+                        <span
+                          className={cn(
+                            "grid size-12 place-items-center rounded-2xl border",
+                            GEM_ICON_BOX[pack.color],
+                          )}
+                        >
                           <GemGlyph className="size-6" />
                         </span>
                         <div>
@@ -364,7 +369,12 @@ export function GemStore({
                       </div>
 
                       <div className="mt-5 flex items-end gap-2">
-                        <span className={cn("font-display text-3xl font-bold tabular-nums", theme.accent)}>
+                        <span
+                          className={cn(
+                            "font-display text-3xl font-bold tabular-nums",
+                            GEM_TEXT[pack.color],
+                          )}
+                        >
                           {formatGems(pack.gems)}
                         </span>
                         <span className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -387,7 +397,7 @@ export function GemStore({
                           size="sm"
                           disabled={busy}
                           onClick={() => void buyPack(pack)}
-                          className={cn("h-9 rounded-lg", theme.button)}
+                          className={cn("h-9 rounded-lg", GEM_BUTTON[pack.color])}
                         >
                           {isPending ? (
                             <>
@@ -439,9 +449,15 @@ export function GemStore({
               {history.map((item) => {
                 const paid = item.status === "paid";
                 const pending = item.status === "created";
+                const color = toGemColor(item.gemColor);
                 return (
                   <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-emerald-300/15 bg-emerald-400/5 text-emerald-300">
+                    <span
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-lg border",
+                        GEM_ICON_BOX[color],
+                      )}
+                    >
                       <GemGlyph className="size-4" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -453,7 +469,11 @@ export function GemStore({
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-semibold tabular-nums">{formatINR(item.amount)}</p>
-                      <p className="text-xs tabular-nums text-emerald-200/80">+{formatGems(item.gems)}</p>
+                      <GemAmount
+                        color={color}
+                        amount={`+${formatGems(item.gems)}`}
+                        className="justify-end text-xs"
+                      />
                     </div>
                     <span
                       className={cn(

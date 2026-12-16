@@ -10,11 +10,15 @@ import {
   type Profile,
 } from "@/lib/schema/game";
 import {
+  GEM_COLOR_BY_ID,
+  REVIVE_CURRENCY,
   SHIP_BY_ID,
   UPGRADE_BY_ID,
   reviveCost,
-  runGemReward,
+  runGemRewards,
   upgradeCost,
+  type GemBalances,
+  type GemColor,
   type ShipId,
   type UpgradeId,
 } from "./config";
@@ -22,6 +26,33 @@ import {
 function clampInt(value: unknown, min: number, max: number): number {
   const n = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : min;
   return Math.max(min, Math.min(max, n));
+}
+
+export function normalizeGemColor(value: string | null | undefined): GemColor {
+  return value === "black" || value === "green" || value === "white" ? value : "white";
+}
+
+export function balanceOf(profile: Profile, color: GemColor): number {
+  switch (color) {
+    case "white":
+      return profile.whiteGems;
+    case "black":
+      return profile.blackGems;
+    case "green":
+      return profile.greenGems;
+  }
+}
+
+export function balancesOf(profile: Profile): GemBalances {
+  return {
+    white: profile.whiteGems,
+    black: profile.blackGems,
+    green: profile.greenGems,
+  };
+}
+
+export function gemColorLabel(color: GemColor): string {
+  return GEM_COLOR_BY_ID[color].name.toLowerCase();
 }
 
 export async function ensureProfile(userId: string): Promise<Profile> {
@@ -43,6 +74,8 @@ export interface RunStats {
 
 export interface RunResult {
   gemsEarned: number;
+  earned: GemBalances;
+  balances: GemBalances;
   balance: number;
   highScore: number;
   isNewHighScore: boolean;
@@ -67,7 +100,7 @@ export async function recordRun(userId: string, input: RunStats): Promise<RunRes
       .for("update");
     if (!profile) throw new Error("Profile not found.");
 
-    const earned = runGemReward({
+    const { total, earned } = runGemRewards({
       score,
       wave,
       gemsCollected,
@@ -75,14 +108,21 @@ export async function recordRun(userId: string, input: RunStats): Promise<RunRes
     });
     const isNewHighScore = score > profile.highScore;
     const highScore = Math.max(profile.highScore, score);
+    const balances: GemBalances = {
+      white: profile.whiteGems + earned.white,
+      black: profile.blackGems + earned.black,
+      green: profile.greenGems + earned.green,
+    };
 
     const [updated] = await tx
       .update(profiles)
       .set({
-        gems: sql`${profiles.gems} + ${earned}`,
-        totalGemsEarned: sql`${profiles.totalGemsEarned} + ${earned}`,
+        whiteGems: balances.white,
+        blackGems: balances.black,
+        greenGems: balances.green,
+        totalGemsEarned: profile.totalGemsEarned + total,
         highScore,
-        gamesPlayed: sql`${profiles.gamesPlayed} + 1`,
+        gamesPlayed: profile.gamesPlayed + 1,
         updatedAt: new Date(),
       })
       .where(eq(profiles.userId, userId))
@@ -90,22 +130,27 @@ export async function recordRun(userId: string, input: RunStats): Promise<RunRes
 
     const [run] = await tx
       .insert(gameRuns)
-      .values({ userId, score, wave, gemsEarned: earned, durationMs })
+      .values({ userId, score, wave, gemsEarned: total, durationMs })
       .returning({ id: gameRuns.id });
 
-    if (earned > 0) {
+    for (const color of ["white", "black", "green"] as const) {
+      const delta = earned[color];
+      if (delta <= 0) continue;
       await tx.insert(gemTransactions).values({
         userId,
-        delta: earned,
+        color,
+        delta,
         reason: `Run reward — wave ${wave}`,
-        balanceAfter: updated.gems,
+        balanceAfter: updated[`${color}Gems` as const],
         reference: run.id,
       });
     }
 
     return {
-      gemsEarned: earned,
-      balance: updated.gems,
+      gemsEarned: total,
+      earned,
+      balances,
+      balance: updated.whiteGems,
       highScore,
       isNewHighScore,
       score,
@@ -121,9 +166,12 @@ export type EconomyResult<T> =
 export async function buyUpgrade(
   userId: string,
   upgradeId: string,
-): Promise<EconomyResult<{ balance: number; level: number; cost: number }>> {
+): Promise<
+  EconomyResult<{ balances: GemBalances; balance: number; currency: GemColor; level: number; cost: number }>
+> {
   const def = UPGRADE_BY_ID[upgradeId as UpgradeId];
   if (!def) return { ok: false, error: "Unknown upgrade." };
+  const currency = def.currency;
 
   await ensureProfile(userId);
 
@@ -140,17 +188,23 @@ export async function buyUpgrade(
       return { ok: false as const, error: `${def.name} is already fully upgraded.` };
     }
     const cost = upgradeCost(def, level);
-    if (profile.gems < cost) {
+    const have = balanceOf(profile, currency);
+    if (have < cost) {
       return {
         ok: false as const,
-        error: `You need ${cost - profile.gems} more gems for ${def.name}.`,
+        error: `You need ${cost - have} more ${gemColorLabel(currency)} for ${def.name}.`,
       };
     }
+
+    const balances = balancesOf(profile);
+    balances[currency] = have - cost;
 
     const [updated] = await tx
       .update(profiles)
       .set({
-        gems: profile.gems - cost,
+        whiteGems: balances.white,
+        blackGems: balances.black,
+        greenGems: balances.green,
         upgrades: { ...profile.upgrades, [upgradeId]: level + 1 },
         updatedAt: new Date(),
       })
@@ -159,21 +213,30 @@ export async function buyUpgrade(
 
     await tx.insert(gemTransactions).values({
       userId,
+      color: currency,
       delta: -cost,
       reason: `Upgrade — ${def.name} Lv ${level + 1}`,
-      balanceAfter: updated.gems,
+      balanceAfter: balanceOf(updated, currency),
     });
 
-    return { ok: true as const, balance: updated.gems, level: level + 1, cost };
+    return {
+      ok: true as const,
+      balances: balancesOf(updated),
+      balance: balanceOf(updated, currency),
+      currency,
+      level: level + 1,
+      cost,
+    };
   });
 }
 
 export async function buyShip(
   userId: string,
   shipId: string,
-): Promise<EconomyResult<{ balance: number; cost: number }>> {
+): Promise<EconomyResult<{ balances: GemBalances; balance: number; currency: GemColor; cost: number }>> {
   const ship = SHIP_BY_ID[shipId as ShipId];
   if (!ship) return { ok: false, error: "Unknown ship." };
+  const currency = ship.currency;
 
   await ensureProfile(userId);
 
@@ -187,17 +250,23 @@ export async function buyShip(
     if (profile.ownedShips.includes(ship.id)) {
       return { ok: false as const, error: `${ship.name} is already in your hangar.` };
     }
-    if (profile.gems < ship.cost) {
+    const have = balanceOf(profile, currency);
+    if (have < ship.cost) {
       return {
         ok: false as const,
-        error: `You need ${ship.cost - profile.gems} more gems for ${ship.name}.`,
+        error: `You need ${ship.cost - have} more ${gemColorLabel(currency)} for ${ship.name}.`,
       };
     }
+
+    const balances = balancesOf(profile);
+    balances[currency] = have - ship.cost;
 
     const [updated] = await tx
       .update(profiles)
       .set({
-        gems: profile.gems - ship.cost,
+        whiteGems: balances.white,
+        blackGems: balances.black,
+        greenGems: balances.green,
         ownedShips: [...profile.ownedShips, ship.id],
         selectedShip: ship.id,
         updatedAt: new Date(),
@@ -207,12 +276,19 @@ export async function buyShip(
 
     await tx.insert(gemTransactions).values({
       userId,
+      color: currency,
       delta: -ship.cost,
       reason: `Ship unlocked — ${ship.name}`,
-      balanceAfter: updated.gems,
+      balanceAfter: balanceOf(updated, currency),
     });
 
-    return { ok: true as const, balance: updated.gems, cost: ship.cost };
+    return {
+      ok: true as const,
+      balances: balancesOf(updated),
+      balance: balanceOf(updated, currency),
+      currency,
+      cost: ship.cost,
+    };
   });
 }
 
@@ -239,8 +315,9 @@ export async function selectShip(
 export async function buyRevive(
   userId: string,
   revives: number,
-): Promise<EconomyResult<{ balance: number; cost: number }>> {
+): Promise<EconomyResult<{ balances: GemBalances; balance: number; currency: GemColor; cost: number }>> {
   const cost = reviveCost(revives);
+  const currency = REVIVE_CURRENCY;
   await ensureProfile(userId);
 
   return db.transaction(async (tx) => {
@@ -250,27 +327,43 @@ export async function buyRevive(
       .where(eq(profiles.userId, userId))
       .for("update");
     if (!profile) return { ok: false as const, error: "Profile not found." };
-    if (profile.gems < cost) {
+    const have = balanceOf(profile, currency);
+    if (have < cost) {
       return {
         ok: false as const,
-        error: `You need ${cost - profile.gems} more gems to revive.`,
+        error: `You need ${cost - have} more ${gemColorLabel(currency)} to revive.`,
       };
     }
 
+    const balances = balancesOf(profile);
+    balances[currency] = have - cost;
+
     const [updated] = await tx
       .update(profiles)
-      .set({ gems: profile.gems - cost, updatedAt: new Date() })
+      .set({
+        whiteGems: balances.white,
+        blackGems: balances.black,
+        greenGems: balances.green,
+        updatedAt: new Date(),
+      })
       .where(eq(profiles.userId, userId))
       .returning();
 
     await tx.insert(gemTransactions).values({
       userId,
+      color: currency,
       delta: -cost,
       reason: "In-run revive",
-      balanceAfter: updated.gems,
+      balanceAfter: balanceOf(updated, currency),
     });
 
-    return { ok: true as const, balance: updated.gems, cost };
+    return {
+      ok: true as const,
+      balances: balancesOf(updated),
+      balance: balanceOf(updated, currency),
+      currency,
+      cost,
+    };
   });
 }
 

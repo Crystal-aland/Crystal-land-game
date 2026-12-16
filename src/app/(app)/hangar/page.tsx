@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShipGlyph, GemGlyph } from "@/components/brand";
+import { BalanceCard } from "@/components/gem-color";
 import { getSession } from "@/lib/session";
 import {
   ensureProfile,
@@ -109,15 +110,20 @@ export default async function HangarPage() {
         <div className="panel flex flex-col rounded-2xl p-6">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              Gem balance
+              Gem wallets
             </p>
             <GemGlyph className="size-5 text-emerald-300" />
           </div>
-          <p className="mt-2 font-display text-4xl font-bold tabular-nums text-emerald-200">
-            {formatGems(profile.gems)}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {formatGems(profile.totalGemsEarned)} earned lifetime
+          <BalanceCard
+            className="mt-3"
+            balances={{
+              white: profile.whiteGems,
+              black: profile.blackGems,
+              green: profile.greenGems,
+            }}
+          />
+          <p className="mt-2 text-sm text-muted-foreground">
+            {formatGems(profile.totalGemsEarned)} gems earned lifetime
           </p>
 
           <div className="mt-5 space-y-3">

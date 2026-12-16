@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   gemTransactions,
@@ -7,13 +7,25 @@ import {
   purchases,
   type Purchase,
 } from "@/lib/schema/game";
+import { GEM_PACK_BY_ID, type GemColor } from "@/lib/game/config";
 
 export interface FulfillResult {
   ok: boolean;
   alreadyPaid: boolean;
   balance?: number;
   gems?: number;
+  color?: GemColor;
   error?: string;
+}
+
+export function resolvePurchaseColor(purchase: Purchase): GemColor {
+  const stored = purchase.gemColor;
+  if (stored === "white" || stored === "black" || stored === "green") return stored;
+  return GEM_PACK_BY_ID[purchase.productId]?.color ?? "white";
+}
+
+function balanceField(color: GemColor) {
+  return color === "black" ? "blackGems" : color === "green" ? "greenGems" : "whiteGems";
 }
 
 export function purchaseIsPaid(purchase: Purchase): boolean {
@@ -65,6 +77,7 @@ export async function fulfillPurchase(
         ok: true,
         alreadyPaid: true,
         gems: purchase.gems,
+        color: resolvePurchaseColor(purchase),
         balance: undefined,
       };
     }
@@ -72,10 +85,13 @@ export async function fulfillPurchase(
       return { ok: false, alreadyPaid: false, error: "Purchase has no buyer." };
     }
 
+    const color = resolvePurchaseColor(purchase);
+
     await tx
       .update(purchases)
       .set({
         status: "paid",
+        gemColor: color,
         providerPaymentId: payment.paymentId,
         method: payment.method ?? null,
         paidAt: new Date(),
@@ -88,11 +104,22 @@ export async function fulfillPurchase(
       .values({ userId: purchase.userId })
       .onConflictDoNothing({ target: profiles.userId });
 
+    const [current] = await tx
+      .select()
+      .from(profiles)
+      .where(eq(profiles.userId, purchase.userId))
+      .for("update");
+    if (!current) {
+      return { ok: false, alreadyPaid: false, error: "Profile not found." };
+    }
+
+    const field = balanceField(color);
+    const nextBalance = current[field] + purchase.gems;
     const [profile] = await tx
       .update(profiles)
       .set({
-        gems: sql`${profiles.gems} + ${purchase.gems}`,
-        totalGemsEarned: sql`${profiles.totalGemsEarned} + ${purchase.gems}`,
+        [field]: nextBalance,
+        totalGemsEarned: current.totalGemsEarned + purchase.gems,
         updatedAt: new Date(),
       })
       .where(eq(profiles.userId, purchase.userId))
@@ -100,9 +127,10 @@ export async function fulfillPurchase(
 
     await tx.insert(gemTransactions).values({
       userId: purchase.userId,
+      color,
       delta: purchase.gems,
       reason: `Gem pack — ${purchase.productName}`,
-      balanceAfter: profile.gems,
+      balanceAfter: profile[balanceField(color)],
       reference: purchase.id,
     });
 
@@ -110,7 +138,8 @@ export async function fulfillPurchase(
       ok: true,
       alreadyPaid: false,
       gems: purchase.gems,
-      balance: profile.gems,
+      color,
+      balance: profile[balanceField(color)],
     };
   });
 }

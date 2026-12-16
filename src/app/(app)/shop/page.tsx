@@ -30,7 +30,11 @@ export default async function ShopPage() {
 
   return (
     <ShopClient
-      initialBalance={profile.gems}
+      initialBalances={{
+        white: profile.whiteGems,
+        black: profile.blackGems,
+        green: profile.greenGems,
+      }}
       initialUpgrades={upgrades}
       initialShips={ships}
     />

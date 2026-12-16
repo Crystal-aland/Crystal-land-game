@@ -11,6 +11,7 @@ export interface UpgradeDef {
   name: string;
   icon: string;
   blurb: string;
+  currency: GemColor;
   maxLevel: number;
   baseCost: number;
   costMultiplier: number;
@@ -22,6 +23,7 @@ export const UPGRADES: UpgradeDef[] = [
     name: "Hull Plating",
     icon: "heart-pulse",
     blurb: "Start every run with an extra hull.",
+    currency: "white",
     maxLevel: 3,
     baseCost: 150,
     costMultiplier: 1.9,
@@ -31,8 +33,9 @@ export const UPGRADES: UpgradeDef[] = [
     name: "Deflector",
     icon: "shield",
     blurb: "Absorb incoming hits with a shield charge.",
+    currency: "black",
     maxLevel: 3,
-    baseCost: 180,
+    baseCost: 100,
     costMultiplier: 1.9,
   },
   {
@@ -40,6 +43,7 @@ export const UPGRADES: UpgradeDef[] = [
     name: "Overclock",
     icon: "zap",
     blurb: "Fire your plasma cannon faster.",
+    currency: "white",
     maxLevel: 5,
     baseCost: 120,
     costMultiplier: 1.75,
@@ -49,8 +53,9 @@ export const UPGRADES: UpgradeDef[] = [
     name: "Split Shot",
     icon: "git-fork",
     blurb: "Add a projectile to every volley.",
+    currency: "black",
     maxLevel: 3,
-    baseCost: 260,
+    baseCost: 160,
     costMultiplier: 2,
   },
   {
@@ -58,6 +63,7 @@ export const UPGRADES: UpgradeDef[] = [
     name: "Tractor Field",
     icon: "magnet",
     blurb: "Pull nearby gems toward your ship.",
+    currency: "white",
     maxLevel: 3,
     baseCost: 200,
     costMultiplier: 1.9,
@@ -67,9 +73,10 @@ export const UPGRADES: UpgradeDef[] = [
     name: "Gem Resonance",
     icon: "gem",
     blurb: "Earn +10% gems from every run.",
+    currency: "green",
     maxLevel: 4,
-    baseCost: 300,
-    costMultiplier: 2,
+    baseCost: 100,
+    costMultiplier: 1.8,
   },
 ];
 
@@ -107,6 +114,7 @@ export interface ShipDef {
   id: ShipId;
   name: string;
   cost: number;
+  currency: GemColor;
   body: string;
   accent: string;
   trail: string;
@@ -118,6 +126,7 @@ export const SHIPS: ShipDef[] = [
     id: "interceptor",
     name: "Interceptor",
     cost: 0,
+    currency: "white",
     body: "#22d3ee",
     accent: "#a5f3fc",
     trail: "#0ea5e9",
@@ -127,6 +136,7 @@ export const SHIPS: ShipDef[] = [
     id: "ember",
     name: "Ember",
     cost: 800,
+    currency: "white",
     body: "#fb7185",
     accent: "#fecdd3",
     trail: "#f97316",
@@ -135,7 +145,8 @@ export const SHIPS: ShipDef[] = [
   {
     id: "specter",
     name: "Specter",
-    cost: 1600,
+    cost: 500,
+    currency: "black",
     body: "#a78bfa",
     accent: "#ddd6fe",
     trail: "#8b5cf6",
@@ -144,7 +155,8 @@ export const SHIPS: ShipDef[] = [
   {
     id: "solstice",
     name: "Solstice",
-    cost: 3200,
+    cost: 600,
+    currency: "green",
     body: "#fbbf24",
     accent: "#fef3c7",
     trail: "#f59e0b",
@@ -162,14 +174,40 @@ export type GemColor = "white" | "black" | "green";
 export interface GemColorDef {
   id: GemColor;
   name: string;
+  singular: string;
   blurb: string;
 }
 
 export const GEM_COLORS: GemColorDef[] = [
-  { id: "white", name: "White gems", blurb: "Bright, clean and ready for any upgrade." },
-  { id: "black", name: "Black gems", blurb: "Obsidian shards with a violet core." },
-  { id: "green", name: "Green gems", blurb: "High-yield emerald caches for big builds." },
+  {
+    id: "white",
+    name: "White gems",
+    singular: "white gem",
+    blurb: "Run income and core upgrades: hull, fire rate, tractor field, revives.",
+  },
+  {
+    id: "black",
+    name: "Black gems",
+    singular: "black gem",
+    blurb: "Mid-tier tech: deflector shields, split shot and the Specter ship.",
+  },
+  {
+    id: "green",
+    name: "Green gems",
+    singular: "green gem",
+    blurb: "Prestige tier: gem resonance and the Solstice ship.",
+  },
 ];
+
+export const GEM_COLOR_BY_ID = Object.fromEntries(
+  GEM_COLORS.map((color) => [color.id, color]),
+) as Record<GemColor, GemColorDef>;
+
+export type GemBalances = Record<GemColor, number>;
+
+export function emptyBalances(): GemBalances {
+  return { white: 0, black: 0, green: 0 };
+}
 
 export interface GemPack {
   id: string;
@@ -272,6 +310,22 @@ export function runGemReward({
   const boosted = Math.floor(base * (1 + gemBoostLevel * 0.1));
   return Math.max(0, Math.min(boosted, RUN_GEM_CAP));
 }
+
+export const RUN_GEM_SPLIT: GemBalances = { white: 0.6, black: 0.26, green: 0.14 };
+
+export function splitRunGems(total: number): GemBalances {
+  const safe = Math.max(0, Math.floor(total));
+  const black = Math.floor(safe * RUN_GEM_SPLIT.black);
+  const green = Math.floor(safe * RUN_GEM_SPLIT.green);
+  return { white: safe - black - green, black, green };
+}
+
+export function runGemRewards(input: RunRewardInput): { total: number; earned: GemBalances } {
+  const total = runGemReward(input);
+  return { total, earned: splitRunGems(total) };
+}
+
+export const REVIVE_CURRENCY: GemColor = "white";
 
 export function reviveCost(revives: number): number {
   return 100 * Math.pow(2, Math.max(0, Math.min(revives, 5)));

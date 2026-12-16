@@ -335,8 +335,9 @@ export default async function Home() {
               })}
             </div>
             <p className="mt-4 text-center text-xs text-muted-foreground">
-              Every gem is worth ₹1. Colours are cosmetic and share one balance. Secure checkout by
-              Razorpay; gems are added after payment is captured and verified.
+              White, black and green gems each unlock different upgrades and ships. Every gem is
+              worth ₹1. Secure checkout by Razorpay; gems are added after payment is captured and
+              verified.
             </p>
           </div>
         </section>

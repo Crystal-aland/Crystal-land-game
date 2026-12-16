@@ -19,6 +19,7 @@ export default async function GemsPage() {
     id: purchase.id,
     productName: purchase.productName,
     gems: purchase.gems,
+    gemColor: purchase.gemColor,
     amount: purchase.amount,
     currency: purchase.currency,
     status: purchase.status,
@@ -27,5 +28,14 @@ export default async function GemsPage() {
     createdAt: purchase.createdAt,
   }));
 
-  return <GemStore initialBalance={profile.gems} history={history} />;
+  return (
+    <GemStore
+      initialBalances={{
+        white: profile.whiteGems,
+        black: profile.blackGems,
+        green: profile.greenGems,
+      }}
+      history={history}
+    />
+  );
 }

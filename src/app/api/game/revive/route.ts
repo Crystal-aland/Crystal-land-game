@@ -33,7 +33,12 @@ export async function POST(request: Request) {
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
-    return NextResponse.json({ balance: result.balance, cost: result.cost });
+    return NextResponse.json({
+      balance: result.balance,
+      balances: result.balances,
+      currency: result.currency,
+      cost: result.cost,
+    });
   } catch (error) {
     console.error("[game] revive failed", error instanceof Error ? error.message : error);
     return NextResponse.json({ error: "Could not revive. Try again." }, { status: 500 });
