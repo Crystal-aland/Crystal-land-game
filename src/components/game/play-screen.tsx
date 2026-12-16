@@ -100,7 +100,7 @@ export function PlayScreen({
   const [muted, setMuted] = useState(false);
 
   useEffect(() => {
-    const stored = window.localStorage.getItem("neonrift:muted") === "1";
+    const stored = window.localStorage.getItem("crystalland:muted") === "1";
     setMuted(stored);
     sfx.setMuted(stored);
   }, [sfx]);
@@ -109,7 +109,7 @@ export function PlayScreen({
     setMuted((current) => {
       const next = !current;
       sfx.setMuted(next);
-      window.localStorage.setItem("neonrift:muted", next ? "1" : "0");
+      window.localStorage.setItem("crystalland:muted", next ? "1" : "0");
       return next;
     });
   }, [sfx]);
@@ -277,7 +277,7 @@ export function PlayScreen({
     <div className="mx-auto w-full max-w-3xl">
       <div className="mb-2 flex flex-wrap items-end justify-between gap-2 sm:mb-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">The rift</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">The land</p>
           <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">Survive the waves</h1>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -293,7 +293,7 @@ export function PlayScreen({
           <canvas
             ref={canvasRef}
             className="absolute inset-0 size-full touch-none select-none"
-            aria-label="Neon Rift play field"
+            aria-label="Crystal Land play field"
           />
 
           {mode === "playing" && <Hud hud={hud} muted={muted} onPause={togglePause} onMute={toggleMute} />}
@@ -307,7 +307,7 @@ export function PlayScreen({
                 <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-cyan-300/80">
                   Arcade space shooter
                 </p>
-                <h2 className="mt-1 font-display text-3xl font-black tracking-tight text-glow sm:text-4xl">NEON RIFT</h2>
+                <h2 className="mt-1 font-display text-3xl font-black tracking-tight text-glow sm:text-4xl">CRYSTAL LAND</h2>
 
                 <Button
                   onClick={startRun}
@@ -404,7 +404,7 @@ export function PlayScreen({
                   <Crosshair className="size-6" />
                 </span>
                 <h2 className="mt-3 font-display text-2xl font-bold">Ship destroyed</h2>
-                <p className="mt-1 text-sm text-muted-foreground">The rift claims another hull.</p>
+                <p className="mt-1 text-sm text-muted-foreground">The land claims another hull.</p>
 
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-2">

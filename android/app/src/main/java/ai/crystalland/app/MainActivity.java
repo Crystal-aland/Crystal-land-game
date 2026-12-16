@@ -1,4 +1,4 @@
-package ai.neonrift.app;
+package ai.crystalland.app;
 
 import android.os.Bundle;
 import android.webkit.WebView;

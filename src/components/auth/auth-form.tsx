@@ -69,7 +69,7 @@ export function AuthForm({
         return;
       }
 
-      toast.success(isSignUp ? "Account created. Welcome to the rift." : "Welcome back, pilot.");
+      toast.success(isSignUp ? "Account created. Welcome to Crystal Land." : "Welcome back, pilot.");
       router.replace(redirectTo);
       router.refresh();
     } catch {
@@ -89,7 +89,7 @@ export function AuthForm({
           {isSignUp ? "New pilot" : "Pilot access"}
         </p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
-          {isSignUp ? "Join the rift" : "Welcome back"}
+          {isSignUp ? "Join Crystal Land" : "Welcome back"}
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           {isSignUp
@@ -194,7 +194,7 @@ export function AuthForm({
       </form>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        {isSignUp ? "Already flying?" : "New to the rift?"}{" "}
+        {isSignUp ? "Already flying?" : "New to Crystal Land?"}{" "}
         <Link href={otherHref} className="font-medium text-cyan-300 hover:text-cyan-200">
           {isSignUp ? "Sign in" : "Create an account"}
         </Link>

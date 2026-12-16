@@ -3,10 +3,10 @@ apply plugin: 'com.android.application'
 def releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")
 
 android {
-    namespace = "ai.neonrift.app"
+    namespace = "ai.crystalland.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "ai.neonrift.app"
+        applicationId "ai.crystalland.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode = (System.getenv("ANDROID_VERSION_CODE") ?: "1").toInteger()

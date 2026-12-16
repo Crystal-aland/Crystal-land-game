@@ -40,5 +40,5 @@ node scripts/android-sync.mjs
 
 APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
 mkdir -p dist
-cp "$APK_SRC" dist/neon-rift-android.apk
-echo "APK written to dist/neon-rift-android.apk"
+cp "$APK_SRC" dist/crystal-land-android.apk
+echo "APK written to dist/crystal-land-android.apk"

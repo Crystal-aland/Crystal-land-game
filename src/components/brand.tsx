@@ -59,7 +59,7 @@ export function BrandLink({
           markOnlyOnMobile && "hidden sm:inline",
         )}
       >
-        NEON<span className="text-cyan-300">RIFT</span>
+        CRYSTAL<span className="text-cyan-300"> LAND</span>
       </span>
     </Link>
   );

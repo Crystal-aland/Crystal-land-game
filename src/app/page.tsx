@@ -30,7 +30,7 @@ import {
 import { formatGems, formatINR } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "Neon Rift — Fly, collect gems, upgrade",
+  title: "Crystal Land — Fly, collect gems, upgrade",
   description:
     "A free arcade space shooter with a real gem economy. Earn gems every run, buy permanent upgrades, and climb the leaderboard.",
 };
@@ -92,14 +92,14 @@ export default async function Home() {
                 Free arcade shooter · runs in your browser
               </span>
               <h1 className="mt-5 max-w-xl font-display text-5xl font-black leading-[1.02] tracking-tight sm:text-6xl">
-                Fly the rift.
+                Enter Crystal Land.
                 <br />
                 <span className="bg-gradient-to-r from-cyan-300 via-sky-300 to-violet-300 bg-clip-text text-transparent text-glow">
                   Bank the gems.
                 </span>
               </h1>
               <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
-                Neon Rift is an endless space shooter with a real economy. Every enemy drops gems,
+                Crystal Land is an endless space shooter with a real economy. Every enemy drops gems,
                 every run pays out, and every upgrade makes the next run go further.
               </p>
 
@@ -199,7 +199,7 @@ export default async function Home() {
                 One run. Three decisions.
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Neon Rift keeps the arcade loop tight: survive, collect, upgrade. No stamina timers,
+                Crystal Land keeps the arcade loop tight: survive, collect, upgrade. No stamina timers,
                 no pay-to-win walls.
               </p>
             </div>
@@ -369,7 +369,7 @@ export default async function Home() {
                 <Play className="size-5 fill-current" />
               </span>
               <h2 className="mt-4 font-display text-3xl font-bold tracking-tight">
-                The rift is open.
+                Crystal Land awaits.
               </h2>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
                 Create a pilot, fly your first run, and see how far the starter ship can go.
@@ -396,7 +396,7 @@ export default async function Home() {
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6">
           <BrandLink />
           <p className="text-xs text-muted-foreground">
-            A neon arcade shooter with a gem economy. Payments secured by Razorpay.
+            A crystal arcade shooter with a gem economy. Payments secured by Razorpay.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground">
             <Link href="/auth/sign-in" className="hover:text-foreground">Sign in</Link>

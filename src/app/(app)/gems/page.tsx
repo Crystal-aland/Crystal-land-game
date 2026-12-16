@@ -4,7 +4,7 @@ import { ensureProfile, getPurchaseHistory } from "@/lib/game/economy";
 import { GemStore, type PurchaseHistoryItem } from "@/components/gems/gem-store";
 
 export const metadata: Metadata = {
-  title: "Gem store — Neon Rift",
+  title: "Gem store — Crystal Land",
 };
 
 export default async function GemsPage() {

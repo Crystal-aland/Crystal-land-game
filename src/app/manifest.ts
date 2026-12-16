@@ -3,10 +3,10 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Neon Rift — Arcade space shooter",
-    short_name: "Neon Rift",
+    name: "Crystal Land — Arcade space shooter",
+    short_name: "Crystal Land",
     description:
-      "Fly, shoot and collect gems in Neon Rift. Earn gems every run, upgrade your ship, and climb the global leaderboard.",
+      "Fly, shoot and collect gems in Crystal Land. Earn gems every run, upgrade your ship, and climb the global leaderboard.",
     start_url: "/",
     scope: "/",
     display: "standalone",

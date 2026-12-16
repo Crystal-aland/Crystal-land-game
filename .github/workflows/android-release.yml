@@ -11,7 +11,7 @@ on:
         required: true
         default: "v1.0.0"
       server_url:
-        description: "HTTPS URL of the deployed Neon Rift app (defaults to the APP_URL repository variable)"
+        description: "HTTPS URL of the deployed Crystal Land app (defaults to the APP_URL repository variable)"
         required: false
         default: ""
 
@@ -63,9 +63,9 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             mkdir -p android-signing
-            printf '%s' "$KEYSTORE_BASE64" | base64 -d > android-signing/neon-rift-release.jks
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > android-signing/crystal-land-release.jks
             {
-              echo "ANDROID_KEYSTORE_PATH=$PWD/android-signing/neon-rift-release.jks"
+              echo "ANDROID_KEYSTORE_PATH=$PWD/android-signing/crystal-land-release.jks"
               echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
               echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
               echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
@@ -83,15 +83,15 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: neon-rift-android
-          path: dist/neon-rift-android.apk
+          name: crystal-land-android
+          path: dist/crystal-land-android.apk
           if-no-files-found: error
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: Neon Rift ${{ env.RELEASE_TAG }}
-          files: dist/neon-rift-android.apk
+          name: Crystal Land ${{ env.RELEASE_TAG }}
+          files: dist/crystal-land-android.apk
           generate_release_notes: true
           make_latest: true

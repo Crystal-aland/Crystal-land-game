@@ -9,7 +9,7 @@ import { formatGems } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Leaderboard — Neon Rift",
+  title: "Leaderboard — Crystal Land",
 };
 
 const PODIUM_STYLES = [

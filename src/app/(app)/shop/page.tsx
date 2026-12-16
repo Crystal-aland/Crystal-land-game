@@ -5,7 +5,7 @@ import { SHIPS, UPGRADES, upgradeCost } from "@/lib/game/config";
 import { ShopClient } from "@/components/shop/shop-client";
 
 export const metadata: Metadata = {
-  title: "Ship shop — Neon Rift",
+  title: "Ship shop — Crystal Land",
 };
 
 export default async function ShopPage() {

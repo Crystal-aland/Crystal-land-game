@@ -6,8 +6,8 @@ const previewUrl = process.env.E2B_SANDBOX_ID
 const serverUrl = (process.env.CAPACITOR_SERVER_URL || previewUrl).trim().replace(/\/+$/, "");
 
 const config: CapacitorConfig = {
-  appId: "ai.neonrift.app",
-  appName: "Neon Rift",
+  appId: "ai.crystalland.app",
+  appName: "Crystal Land",
   webDir: "android-shell/www",
   backgroundColor: "#05060f",
   server: serverUrl

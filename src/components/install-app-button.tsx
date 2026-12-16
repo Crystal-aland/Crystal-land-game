@@ -28,7 +28,7 @@ export function InstallAppButton() {
     function onInstalled() {
       setInstalled(true);
       setPromptEvent(null);
-      toast.success("Neon Rift is installed.");
+      toast.success("Crystal Land is installed.");
     }
 
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
@@ -63,7 +63,7 @@ export function InstallAppButton() {
         <div>
           <h2 className="font-display text-base font-semibold tracking-wide">Play as an app</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Install Neon Rift for a full-screen, offline-aware app. Works on Android, desktop and
+            Install Crystal Land for a full-screen, offline-aware app. Works on Android, desktop and
             iPhone.
           </p>
         </div>

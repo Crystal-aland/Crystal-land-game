@@ -25,7 +25,7 @@ import { formatGems, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Hangar — Neon Rift",
+  title: "Hangar — Crystal Land",
 };
 
 export default async function HangarPage() {

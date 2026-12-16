@@ -218,7 +218,7 @@ export function GemStore({
         key: data.keyId,
         amount: data.amount,
         currency: data.currency,
-        name: "Neon Rift",
+        name: "Crystal Land",
         description: `${data.gems} ${pack.color} gems — ${data.packName}`,
         order_id: data.orderId,
         prefill: data.prefill,
@@ -502,7 +502,7 @@ export function GemStore({
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li className="flex gap-2.5">
                 <Lock className="mt-0.5 size-4 shrink-0 text-cyan-300/80" />
-                Payments are handled by Razorpay. Card details never touch Neon Rift.
+                Payments are handled by Razorpay. Card details never touch Crystal Land.
               </li>
               <li className="flex gap-2.5">
                 <Check className="mt-0.5 size-4 shrink-0 text-emerald-300/80" />

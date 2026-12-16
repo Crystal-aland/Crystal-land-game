@@ -23,13 +23,13 @@ const orbitron = Orbitron({
 });
 
 export const metadata: Metadata = {
-  title: "Neon Rift — Arcade space shooter",
+  title: "Crystal Land — Arcade space shooter",
   description:
-    "Fly, shoot and collect gems in Neon Rift. Earn gems every run, upgrade your ship, and climb the global leaderboard.",
-  applicationName: "Neon Rift",
+    "Fly, shoot and collect gems in Crystal Land. Earn gems every run, upgrade your ship, and climb the global leaderboard.",
+  applicationName: "Crystal Land",
   appleWebApp: {
     capable: true,
-    title: "Neon Rift",
+    title: "Crystal Land",
     statusBarStyle: "black-translucent",
   },
   formatDetection: { telephone: false },

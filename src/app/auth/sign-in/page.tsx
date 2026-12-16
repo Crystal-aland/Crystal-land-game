@@ -4,7 +4,7 @@ import { getSession } from "@/lib/session";
 import { AuthScreen } from "@/components/auth/auth-screen";
 
 export const metadata: Metadata = {
-  title: "Sign in — Neon Rift",
+  title: "Sign in — Crystal Land",
 };
 
 function safeRedirect(value: string | undefined): string {

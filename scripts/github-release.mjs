@@ -15,7 +15,7 @@ const fileEnv = readEnvFile(resolve(".env"));
 const token = (process.env.GH_TOKEN || fileEnv.GH_TOKEN || "").trim();
 const repo = (process.env.GH_REPO || fileEnv.GH_REPO || "").trim();
 const tag = (process.argv[2] || process.env.RELEASE_TAG || "v1.0.0").trim();
-const apkPath = resolve(process.argv[3] || "dist/neon-rift-android.apk");
+const apkPath = resolve(process.argv[3] || "dist/crystal-land-android.apk");
 
 if (!token) {
   console.error("GH_TOKEN is missing. Add a fine-grained GitHub token with Contents: Read and write to .env as GH_TOKEN=...");
@@ -73,7 +73,7 @@ if (existing) {
   });
 }
 
-const assetName = "neon-rift-android.apk";
+const assetName = "crystal-land-android.apk";
 for (const asset of release.assets ?? []) {
   if (asset.name === assetName) {
     await api(`/repos/${repo}/releases/assets/${asset.id}`, { method: "DELETE" });

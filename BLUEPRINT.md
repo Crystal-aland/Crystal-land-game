@@ -1,8 +1,8 @@
-# NEON RIFT — Game & Gem Economy Blueprint
+# CRYSTAL LAND — Game & Gem Economy Blueprint
 
 ## 1. Product summary
 
-**Neon Rift** is a browser arcade space shooter with a persistent gem economy.
+**Crystal Land** is a browser arcade space shooter with a persistent gem economy.
 
 - **Core loop:** fly → shoot → survive waves → collect gems → spend gems on permanent upgrades and ships → push your high score up the global leaderboard.
 - **Monetisation:** players can buy gem packs with real money (Razorpay, INR). Gems are the single soft currency; there are no loot boxes or randomised paid rewards.
@@ -100,7 +100,7 @@ All player tables key on `user_id` (text, FK to `user.id`, cascade where the use
 
 ## 7. Screens
 
-1. **Landing** — public neon hero, loop explanation, CTA to play.
+1. **Landing** — public hero, loop explanation, CTA to play.
 2. **Hangar / dashboard** — balance, high score, selected ship, quick actions, recent runs, leaderboard teaser.
 3. **Play** — full game canvas with HUD, pause, game over, revive and score submission.
 4. **Shop** — upgrade tracks and ships, affordability states, live balance updates.

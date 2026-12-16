@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#05060f" />
-    <title>Neon Rift</title>
+    <title>Crystal Land</title>
     <style>
       :root { color-scheme: dark; }
       * { box-sizing: border-box; }
@@ -59,8 +59,8 @@
   <body>
     <main class="card">
       <div class="gem">◆</div>
-      <h1>NEON RIFT</h1>
-      <p id="message">Connecting to the rift…</p>
+      <h1>CRYSTAL LAND</h1>
+      <p id="message">Connecting to Crystal Land…</p>
       <button type="button" id="retry">Try again</button>
     </main>
     <script>
@@ -71,7 +71,7 @@
           message.textContent = "This build has no server URL configured. Rebuild the app with CAPACITOR_SERVER_URL set to your deployed site.";
           return;
         }
-        message.textContent = "Opening Neon Rift…";
+        message.textContent = "Opening Crystal Land…";
         window.location.replace(target);
       }
       document.getElementById("retry").addEventListener("click", connect);

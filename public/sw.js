@@ -1,4 +1,4 @@
-const VERSION = "neon-rift-v1";
+const VERSION = "crystal-land-v1";
 const PRECACHE = [
   "/offline.html",
   "/icons/icon-192.png",

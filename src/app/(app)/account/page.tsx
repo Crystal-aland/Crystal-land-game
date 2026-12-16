@@ -13,7 +13,7 @@ import { formatDate, formatGems, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Account — Neon Rift",
+  title: "Account — Crystal Land",
 };
 
 export default async function AccountPage() {

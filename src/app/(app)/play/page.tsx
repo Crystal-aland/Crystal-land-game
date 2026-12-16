@@ -5,7 +5,7 @@ import { SHIP_BY_ID } from "@/lib/game/config";
 import { PlayScreen } from "@/components/game/play-screen";
 
 export const metadata: Metadata = {
-  title: "Play — Neon Rift",
+  title: "Play — Crystal Land",
 };
 
 export default async function PlayPage({
