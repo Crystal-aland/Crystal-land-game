@@ -56,7 +56,7 @@ if (existing) {
   release = await api(`/repos/${repo}/releases/${existing.id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: releaseName, draft: false, prerelease: false, make_latest: true }),
+    body: JSON.stringify({ name: releaseName, draft: false, prerelease: false, make_latest: "true" }),
   });
 } else {
   release = await api(`/repos/${repo}/releases`, {
@@ -68,7 +68,7 @@ if (existing) {
       generate_release_notes: true,
       draft: false,
       prerelease: false,
-      make_latest: true,
+      make_latest: "true",
     }),
   });
 }
