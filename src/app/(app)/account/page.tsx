@@ -31,7 +31,7 @@ export default async function AccountPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Account</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-fuchsia-300/80">Account</p>
         <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">Pilot profile</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Your identity, balance and gem activity.
@@ -41,7 +41,7 @@ export default async function AccountPage() {
       <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr]">
         <div className="panel rounded-2xl p-4 sm:p-6">
           <div className="flex items-center gap-4">
-            <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-cyan-300/25 to-violet-400/25 font-display text-lg font-bold text-cyan-100">
+            <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-fuchsia-300/25 to-violet-400/25 font-display text-lg font-bold text-fuchsia-100">
               {session.user.name
                 .split(/\s+/)
                 .map((part) => part[0])
@@ -88,7 +88,7 @@ export default async function AccountPage() {
           <BalanceCard balances={balances} className="mt-5" />
 
           <div className="mt-5 flex flex-wrap gap-2">
-            <Button asChild size="sm" className="rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200">
+            <Button asChild size="sm" className="rounded-lg bg-fuchsia-300 text-[#19021c] hover:bg-fuchsia-200">
               <Link href="/gems">
                 <GemGlyph className="size-4" /> Buy gems
               </Link>

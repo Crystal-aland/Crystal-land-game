@@ -21,7 +21,7 @@ export function AuthScreen({
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       <aside className="relative hidden overflow-hidden border-r border-white/10 lg:flex lg:flex-col lg:justify-between lg:p-10">
         <div className="starfield animate-drift absolute inset-0 opacity-60" aria-hidden="true" />
-        <div className="absolute -left-24 top-1/4 size-80 rounded-full bg-cyan-400/10 blur-[100px]" aria-hidden="true" />
+        <div className="absolute -left-24 top-1/4 size-80 rounded-full bg-fuchsia-400/10 blur-[100px]" aria-hidden="true" />
         <div className="absolute -right-16 bottom-10 size-80 rounded-full bg-violet-500/10 blur-[100px]" aria-hidden="true" />
 
         <div className="relative">
@@ -29,7 +29,7 @@ export function AuthScreen({
         </div>
 
         <div className="relative max-w-md">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-300/80">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.24em] text-fuchsia-300/80">
             Arcade space shooter
           </p>
           <h2 className="font-display text-4xl font-bold leading-tight tracking-tight text-foreground">
@@ -49,7 +49,7 @@ export function AuthScreen({
               const Icon = point.icon;
               return (
                 <li key={point.text} className="flex items-start gap-3 text-sm text-muted-foreground">
-                  <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md border border-cyan-300/20 bg-cyan-400/5 text-cyan-300">
+                  <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md border border-fuchsia-300/20 bg-fuchsia-400/5 text-fuchsia-300">
                     <Icon className="size-4" />
                   </span>
                   {point.text}

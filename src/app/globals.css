@@ -47,37 +47,37 @@
 :root,
 .dark {
   --radius: 0.75rem;
-  --background: oklch(0.146 0.024 274);
-  --foreground: oklch(0.955 0.008 240);
-  --card: oklch(0.185 0.03 273);
-  --card-foreground: oklch(0.955 0.008 240);
-  --popover: oklch(0.185 0.032 273);
-  --popover-foreground: oklch(0.955 0.008 240);
-  --primary: oklch(0.79 0.15 211);
-  --primary-foreground: oklch(0.16 0.04 240);
-  --secondary: oklch(0.26 0.04 272);
-  --secondary-foreground: oklch(0.94 0.01 240);
-  --muted: oklch(0.24 0.03 272);
-  --muted-foreground: oklch(0.7 0.025 255);
-  --accent: oklch(0.32 0.07 286);
-  --accent-foreground: oklch(0.96 0.01 250);
-  --destructive: oklch(0.68 0.19 20);
-  --border: oklch(0.4 0.04 264 / 32%);
-  --input: oklch(0.4 0.04 264 / 40%);
-  --ring: oklch(0.79 0.15 211 / 60%);
-  --chart-1: oklch(0.79 0.15 211);
-  --chart-2: oklch(0.72 0.18 300);
-  --chart-3: oklch(0.78 0.16 160);
-  --chart-4: oklch(0.8 0.16 80);
-  --chart-5: oklch(0.7 0.2 15);
-  --sidebar: oklch(0.17 0.03 273);
-  --sidebar-foreground: oklch(0.94 0.01 250);
-  --sidebar-primary: oklch(0.79 0.15 211);
-  --sidebar-primary-foreground: oklch(0.16 0.04 240);
-  --sidebar-accent: oklch(0.28 0.05 278);
-  --sidebar-accent-foreground: oklch(0.96 0.01 250);
-  --sidebar-border: oklch(0.4 0.04 264 / 32%);
-  --sidebar-ring: oklch(0.79 0.15 211 / 60%);
+  --background: oklch(0.14 0.06 305);
+  --foreground: oklch(0.97 0.03 330);
+  --card: oklch(0.19 0.075 305);
+  --card-foreground: oklch(0.97 0.03 330);
+  --popover: oklch(0.19 0.08 305);
+  --popover-foreground: oklch(0.97 0.03 330);
+  --primary: oklch(0.72 0.28 330);
+  --primary-foreground: oklch(0.14 0.05 310);
+  --secondary: oklch(0.27 0.09 300);
+  --secondary-foreground: oklch(0.96 0.04 330);
+  --muted: oklch(0.25 0.07 300);
+  --muted-foreground: oklch(0.76 0.09 320);
+  --accent: oklch(0.35 0.15 295);
+  --accent-foreground: oklch(0.97 0.04 330);
+  --destructive: oklch(0.68 0.25 20);
+  --border: oklch(0.55 0.14 315 / 38%);
+  --input: oklch(0.55 0.14 315 / 45%);
+  --ring: oklch(0.72 0.28 330 / 65%);
+  --chart-1: oklch(0.75 0.27 200);
+  --chart-2: oklch(0.75 0.28 310);
+  --chart-3: oklch(0.85 0.27 140);
+  --chart-4: oklch(0.86 0.24 85);
+  --chart-5: oklch(0.72 0.28 25);
+  --sidebar: oklch(0.18 0.07 305);
+  --sidebar-foreground: oklch(0.96 0.04 330);
+  --sidebar-primary: oklch(0.72 0.28 330);
+  --sidebar-primary-foreground: oklch(0.14 0.05 310);
+  --sidebar-accent: oklch(0.3 0.11 295);
+  --sidebar-accent-foreground: oklch(0.97 0.04 330);
+  --sidebar-border: oklch(0.55 0.14 315 / 38%);
+  --sidebar-ring: oklch(0.72 0.28 330 / 65%);
 }
 
 @layer base {
@@ -95,15 +95,18 @@
     touch-action: manipulation;
     overflow-x: clip;
     background-image:
-      radial-gradient(1000px 620px at 12% -8%, rgba(34, 211, 238, 0.1), transparent 60%),
-      radial-gradient(900px 560px at 98% 4%, rgba(167, 139, 250, 0.11), transparent 58%),
-      radial-gradient(760px 620px at 50% 108%, rgba(244, 63, 94, 0.07), transparent 60%);
+      radial-gradient(1000px 620px at 12% -8%, rgba(255, 0, 180, 0.18), transparent 60%),
+      radial-gradient(900px 560px at 98% 4%, rgba(0, 255, 200, 0.15), transparent 58%),
+      radial-gradient(820px 640px at 50% 108%, rgba(255, 210, 0, 0.14), transparent 62%),
+      radial-gradient(700px 700px at 85% 78%, rgba(140, 60, 255, 0.18), transparent 60%);
+    background-size: 160% 160%;
     background-attachment: fixed;
+    animation: irisShift 22s ease-in-out infinite alternate;
     font-feature-settings: "cv11", "ss01";
     min-height: 100dvh;
   }
   ::selection {
-    background: rgba(34, 211, 238, 0.3);
+    background: rgba(255, 0, 180, 0.35);
   }
   input,
   textarea,
@@ -118,52 +121,61 @@
     letter-spacing: 0.015em;
   }
   .text-glow {
-    text-shadow: 0 0 28px rgba(34, 211, 238, 0.45), 0 0 8px rgba(34, 211, 238, 0.25);
+    text-shadow: 0 0 18px rgba(255, 60, 210, 0.65), 0 0 44px rgba(0, 255, 220, 0.45), 0 0 80px rgba(255, 220, 0, 0.3);
   }
   .text-glow-violet {
-    text-shadow: 0 0 30px rgba(167, 139, 250, 0.5);
+    text-shadow: 0 0 30px rgba(190, 80, 255, 0.7), 0 0 60px rgba(255, 0, 180, 0.45);
   }
   .panel {
-    background: linear-gradient(160deg, rgba(24, 33, 58, 0.88), rgba(11, 16, 32, 0.92));
-    border: 1px solid rgba(148, 163, 184, 0.14);
+    background:
+      linear-gradient(160deg, rgba(46, 12, 76, 0.86), rgba(14, 8, 34, 0.92) 55%, rgba(8, 28, 44, 0.9));
+    border: 1px solid rgba(255, 90, 220, 0.22);
     box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.04) inset,
-      0 24px 60px -32px rgba(0, 0, 0, 0.9);
+      0 1px 0 rgba(255, 255, 255, 0.06) inset,
+      0 0 0 1px rgba(0, 255, 210, 0.05) inset,
+      0 24px 60px -32px rgba(255, 0, 180, 0.55);
     backdrop-filter: blur(14px);
   }
   .panel-hover {
     transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
   }
   .panel-hover:hover {
-    border-color: rgba(34, 211, 238, 0.35);
+    border-color: rgba(0, 255, 210, 0.55);
     box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.05) inset,
-      0 30px 70px -36px rgba(8, 47, 73, 0.85);
+      0 1px 0 rgba(255, 255, 255, 0.08) inset,
+      0 30px 80px -30px rgba(255, 0, 180, 0.7),
+      0 0 60px -20px rgba(0, 255, 210, 0.45);
     transform: translateY(-2px);
   }
   .grid-lines {
     background-image:
-      linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
-    background-size: 48px 48px;
-    mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, black, transparent 78%);
+      linear-gradient(to right, rgba(255, 80, 220, 0.14) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 255, 210, 0.12) 1px, transparent 1px),
+      linear-gradient(45deg, rgba(255, 220, 0, 0.05) 1px, transparent 1px);
+    background-size: 48px 48px, 48px 48px, 96px 96px;
+    mask-image: radial-gradient(ellipse 85% 75% at 50% 42%, black, transparent 80%);
+    animation: gridHue 14s linear infinite;
   }
   .starfield {
     background-image:
-      radial-gradient(1px 1px at 20% 30%, rgba(255, 255, 255, 0.7), transparent 100%),
-      radial-gradient(1px 1px at 68% 12%, rgba(186, 230, 253, 0.8), transparent 100%),
-      radial-gradient(1.5px 1.5px at 42% 72%, rgba(255, 255, 255, 0.55), transparent 100%),
-      radial-gradient(1px 1px at 82% 58%, rgba(196, 181, 253, 0.7), transparent 100%),
-      radial-gradient(1px 1px at 12% 82%, rgba(255, 255, 255, 0.5), transparent 100%),
-      radial-gradient(1.5px 1.5px at 92% 88%, rgba(125, 211, 252, 0.65), transparent 100%),
-      radial-gradient(1px 1px at 55% 45%, rgba(255, 255, 255, 0.4), transparent 100%);
+      radial-gradient(1px 1px at 20% 30%, rgba(255, 255, 255, 0.8), transparent 100%),
+      radial-gradient(1.5px 1.5px at 68% 12%, rgba(0, 255, 230, 0.9), transparent 100%),
+      radial-gradient(1.5px 1.5px at 42% 72%, rgba(255, 90, 220, 0.8), transparent 100%),
+      radial-gradient(1px 1px at 82% 58%, rgba(255, 235, 120, 0.85), transparent 100%),
+      radial-gradient(1.5px 1.5px at 12% 82%, rgba(160, 120, 255, 0.85), transparent 100%),
+      radial-gradient(1.5px 1.5px at 92% 88%, rgba(120, 255, 160, 0.8), transparent 100%),
+      radial-gradient(1px 1px at 55% 45%, rgba(255, 255, 255, 0.55), transparent 100%);
     background-size: 420px 420px;
   }
   .game-surface {
     background:
-      radial-gradient(120% 70% at 50% 0%, rgba(30, 64, 175, 0.16), transparent 62%),
-      radial-gradient(90% 80% at 50% 110%, rgba(76, 29, 149, 0.18), transparent 60%),
-      linear-gradient(180deg, #060a18 0%, #05060f 60%, #080512 100%);
+      radial-gradient(120% 70% at 20% 0%, rgba(255, 0, 180, 0.24), transparent 60%),
+      radial-gradient(110% 80% at 85% 25%, rgba(0, 255, 210, 0.16), transparent 58%),
+      radial-gradient(90% 80% at 50% 110%, rgba(140, 50, 255, 0.28), transparent 62%),
+      linear-gradient(180deg, #14061f 0%, #080516 55%, #04101a 100%);
+  }
+  .animate-hue {
+    animation: hueCycle 12s linear infinite;
   }
   .animate-float {
     animation: float 7s ease-in-out infinite;
@@ -185,21 +197,34 @@
   }
 }
 
+@keyframes irisShift {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 100% 60%; }
+  100% { background-position: 30% 100%; }
+}
+@keyframes hueCycle {
+  from { filter: hue-rotate(0deg) saturate(1.35); }
+  to { filter: hue-rotate(360deg) saturate(1.35); }
+}
+@keyframes gridHue {
+  0%, 100% { filter: hue-rotate(0deg); }
+  50% { filter: hue-rotate(120deg); }
+}
 @keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-14px); }
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-14px) rotate(2deg); }
 }
 @keyframes pulseGlow {
-  0%, 100% { opacity: 0.55; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.04); }
+  0%, 100% { opacity: 0.55; transform: scale(1); filter: hue-rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.06); filter: hue-rotate(90deg); }
 }
 @keyframes drift {
   from { background-position: 0 0; }
   to { background-position: 420px 420px; }
 }
 @keyframes rise {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes scan {
   from { transform: translateY(-100%); }
@@ -207,12 +232,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-hue,
   .animate-float,
   .animate-float-slow,
   .animate-pulse-glow,
   .animate-drift,
   .animate-rise,
-  .animate-scan {
+  .animate-scan,
+  .grid-lines,
+  body {
     animation: none;
   }
 }

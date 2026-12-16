@@ -216,7 +216,7 @@ export function PlayScreen({
             particleCount: 90,
             spread: 70,
             origin: { y: 0.7 },
-            colors: ["#22d3ee", "#a78bfa", "#34d399", "#fbbf24"],
+            colors: ["#ff46d2", "#3dffe0", "#ffd23d", "#8b5cf6", "#34d399", "#ff7a1a"],
           });
         }
       } catch {
@@ -277,7 +277,7 @@ export function PlayScreen({
     <div className="mx-auto w-full max-w-3xl">
       <div className="mb-2 flex flex-wrap items-end justify-between gap-2 sm:mb-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">The land</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-fuchsia-300/80">The land</p>
           <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">Survive the waves</h1>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -288,7 +288,7 @@ export function PlayScreen({
         </div>
       </div>
 
-      <div className="game-surface relative overflow-hidden rounded-2xl border border-cyan-300/15 shadow-[0_0_80px_-30px_rgba(34,211,238,0.5)]">
+      <div className="game-surface relative overflow-hidden rounded-2xl border border-fuchsia-300/15 shadow-[0_0_80px_-30px_rgba(255,70,210,0.5)]">
         <div className="relative h-[calc(100dvh-18.5rem)] min-h-[320px] max-h-[820px] w-full sm:h-[calc(100dvh-15.5rem)] sm:min-h-[420px] md:h-[calc(100dvh-13.5rem)] md:min-h-[480px]">
           <canvas
             ref={canvasRef}
@@ -304,14 +304,18 @@ export function PlayScreen({
                 <div className="mx-auto -mt-2 w-fit animate-float">
                   <ShipGlyph ship={ship} className="h-16" />
                 </div>
-                <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-cyan-300/80">
+                <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-fuchsia-300/80">
                   Arcade space shooter
                 </p>
-                <h2 className="mt-1 font-display text-3xl font-black tracking-tight text-glow sm:text-4xl">CRYSTAL LAND</h2>
+                <h2 className="mt-1 font-display text-3xl font-black tracking-tight sm:text-4xl">
+                  <span className="bg-gradient-to-r from-fuchsia-300 via-amber-200 to-emerald-300 bg-clip-text text-transparent text-glow">
+                    CRYSTAL LAND
+                  </span>
+                </h2>
 
                 <Button
                   onClick={startRun}
-                  className="mt-4 h-14 w-full max-w-xs rounded-xl bg-cyan-300 px-8 text-base font-semibold text-[#031018] shadow-[0_0_40px_-8px_rgba(34,211,238,0.9)] hover:bg-cyan-200 sm:text-lg"
+                  className="mt-4 h-14 w-full max-w-xs rounded-xl bg-fuchsia-300 px-8 text-base font-semibold text-[#19021c] shadow-[0_0_40px_-8px_rgba(255,70,210,0.9)] hover:bg-fuchsia-200 sm:text-lg"
                 >
                   <Play className="fill-current" /> Launch run
                 </Button>
@@ -328,13 +332,13 @@ export function PlayScreen({
                 <div className="mt-3 grid grid-cols-2 gap-2 text-left text-xs sm:mt-4">
                   <div className="rounded-lg border border-white/10 bg-white/[0.04] p-2.5 sm:p-3">
                     <p className="flex items-center gap-1.5 font-medium text-foreground">
-                      <Keyboard className="size-3.5 text-cyan-300" /> Desktop
+                      <Keyboard className="size-3.5 text-fuchsia-300" /> Desktop
                     </p>
                     <p className="mt-1 text-muted-foreground">WASD / arrows to fly. P to pause.</p>
                   </div>
                   <div className="rounded-lg border border-white/10 bg-white/[0.04] p-2.5 sm:p-3">
                     <p className="flex items-center gap-1.5 font-medium text-foreground">
-                      <MousePointer2 className="size-3.5 text-cyan-300" /> Touch
+                      <MousePointer2 className="size-3.5 text-fuchsia-300" /> Touch
                     </p>
                     <p className="mt-1 text-muted-foreground">Drag anywhere to steer the ship.</p>
                   </div>
@@ -345,7 +349,7 @@ export function PlayScreen({
                     {UPGRADES.filter((upgrade) => (upgrades[upgrade.id] ?? 0) > 0).map((upgrade) => (
                       <span
                         key={upgrade.id}
-                        className="rounded-full border border-cyan-300/20 bg-cyan-400/10 px-2.5 py-0.5 text-[11px] font-medium text-cyan-100"
+                        className="rounded-full border border-fuchsia-300/20 bg-fuchsia-400/10 px-2.5 py-0.5 text-[11px] font-medium text-fuchsia-100"
                       >
                         {upgrade.name} {upgrades[upgrade.id]}
                       </span>
@@ -359,7 +363,7 @@ export function PlayScreen({
           {submitting && (
             <Overlay>
               <div className="text-center">
-                <Loader2 className="mx-auto size-8 animate-spin text-cyan-300" />
+                <Loader2 className="mx-auto size-8 animate-spin text-fuchsia-300" />
                 <p className="mt-4 font-display text-lg font-semibold">Banking your run…</p>
                 <p className="mt-1 text-sm text-muted-foreground">Adding gems to your account.</p>
               </div>
@@ -369,7 +373,7 @@ export function PlayScreen({
           {showPaused && (
             <Overlay>
               <div className="animate-rise w-full max-w-xs text-center">
-                <span className="mx-auto grid size-12 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-400/5 text-cyan-300">
+                <span className="mx-auto grid size-12 place-items-center rounded-xl border border-fuchsia-300/20 bg-fuchsia-400/5 text-fuchsia-300">
                   <Pause className="size-5" />
                 </span>
                 <h2 className="mt-3 font-display text-2xl font-bold">Paused</h2>
@@ -380,7 +384,7 @@ export function PlayScreen({
                 <div className="mt-5 space-y-2">
                   <Button
                     onClick={() => engineRef.current?.resume()}
-                    className="h-11 w-full rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200"
+                    className="h-11 w-full rounded-lg bg-fuchsia-300 text-[#19021c] hover:bg-fuchsia-200"
                   >
                     <Play className="fill-current" /> Resume
                   </Button>
@@ -447,7 +451,7 @@ export function PlayScreen({
                   )}
                   <Button
                     onClick={endRun}
-                    className="h-11 w-full rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200"
+                    className="h-11 w-full rounded-lg bg-fuchsia-300 text-[#19021c] hover:bg-fuchsia-200"
                   >
                     End run & bank gems
                   </Button>
@@ -467,7 +471,7 @@ export function PlayScreen({
                     "mx-auto grid size-14 place-items-center rounded-2xl border",
                     result.isNewHighScore
                       ? "border-amber-300/30 bg-amber-300/10 text-amber-200"
-                      : "border-cyan-300/25 bg-cyan-400/10 text-cyan-200",
+                      : "border-fuchsia-300/25 bg-fuchsia-400/10 text-fuchsia-200",
                   )}
                 >
                   {result.isNewHighScore ? <Trophy className="size-6" /> : <Sparkles className="size-6" />}
@@ -527,7 +531,7 @@ export function PlayScreen({
                 <div className="mt-5 flex flex-col gap-2 sm:flex-row">
                   <Button
                     onClick={startRun}
-                    className="h-11 flex-1 rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200"
+                    className="h-11 flex-1 rounded-lg bg-fuchsia-300 text-[#19021c] hover:bg-fuchsia-200"
                   >
                     <RotateCcw /> Play again
                   </Button>
@@ -543,7 +547,7 @@ export function PlayScreen({
                 </div>
                 <Link
                   href="/leaderboard"
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-cyan-300 hover:text-cyan-200"
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-fuchsia-300 hover:text-fuchsia-200"
                 >
                   View leaderboard <ArrowRight className="size-3" />
                 </Link>
@@ -576,7 +580,7 @@ export function PlayScreen({
 
 function Overlay({ children }: { children: React.ReactNode }) {
   return (
-    <div className="absolute inset-0 z-20 overflow-y-auto overscroll-contain bg-[#040814]/80 p-3 backdrop-blur-[3px] sm:p-4">
+    <div className="absolute inset-0 z-20 overflow-y-auto overscroll-contain bg-[#12041f]/80 p-3 backdrop-blur-[3px] sm:p-4">
       <div className="flex min-h-full w-full">
         <div className="panel m-auto w-full max-w-md rounded-2xl p-4 sm:p-6">{children}</div>
       </div>
@@ -607,20 +611,20 @@ function Hud({
   onMute: () => void;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-[#03060f]/85 via-[#03060f]/40 to-transparent p-2.5 sm:p-4">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-[#12041f]/85 via-[#12041f]/40 to-transparent p-2.5 sm:p-4">
       <div className="flex items-start gap-1.5 sm:gap-2">
         <div className="rounded-lg border border-white/10 bg-black/35 px-2 py-1 backdrop-blur-sm sm:px-3 sm:py-1.5">
-          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-cyan-200/70 sm:text-[9px]">Score</p>
+          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-fuchsia-200/70 sm:text-[9px]">Score</p>
           <p className="font-display text-base font-bold leading-tight tabular-nums sm:text-lg">
             {formatGems(hud.score)}
           </p>
         </div>
         <div className="rounded-lg border border-white/10 bg-black/35 px-2 py-1 backdrop-blur-sm sm:px-3 sm:py-1.5">
-          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-cyan-200/70 sm:text-[9px]">Wave</p>
+          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-fuchsia-200/70 sm:text-[9px]">Wave</p>
           <p className="font-display text-base font-bold leading-tight tabular-nums sm:text-lg">{hud.wave}</p>
         </div>
         <div className="rounded-lg border border-white/10 bg-black/35 px-2 py-1 backdrop-blur-sm sm:px-3 sm:py-1.5">
-          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-cyan-200/70 sm:text-[9px]">Gems</p>
+          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-fuchsia-200/70 sm:text-[9px]">Gems</p>
           <p className="flex items-center gap-1 font-display text-base font-bold leading-tight tabular-nums text-emerald-200 sm:text-lg">
             <GemGlyph className="size-3" /> {hud.gemsCollected}
           </p>
@@ -668,7 +672,7 @@ function Hud({
                 className={cn(
                   "size-4",
                   index < hud.shield
-                    ? "fill-cyan-400/30 text-cyan-300 drop-shadow-[0_0_6px_rgba(34,211,238,0.8)]"
+                    ? "fill-fuchsia-400/30 text-fuchsia-300 drop-shadow-[0_0_6px_rgba(255,70,210,0.8)]"
                     : "text-white/20",
                 )}
               />

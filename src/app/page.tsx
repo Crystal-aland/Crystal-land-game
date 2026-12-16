@@ -82,19 +82,19 @@ export default async function Home() {
         <section className="relative overflow-hidden">
           <div className="grid-lines pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="starfield animate-drift pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
-          <div className="pointer-events-none absolute -left-24 top-10 size-80 rounded-full bg-cyan-400/10 blur-[110px]" aria-hidden="true" />
-          <div className="pointer-events-none absolute -right-20 top-40 size-96 rounded-full bg-violet-500/10 blur-[120px]" aria-hidden="true" />
+          <div className="pointer-events-none absolute -left-24 top-10 size-80 rounded-full bg-fuchsia-500/20 blur-[110px]" aria-hidden="true" />
+          <div className="pointer-events-none absolute -right-20 top-40 size-96 rounded-full bg-emerald-400/15 blur-[120px]" aria-hidden="true" />
 
           <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:pb-24">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-400/5 px-3 py-1 text-xs font-medium text-cyan-200">
-                <span className="size-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-fuchsia-300/25 bg-fuchsia-400/5 px-3 py-1 text-xs font-medium text-fuchsia-200">
+                <span className="size-1.5 rounded-full bg-fuchsia-300 shadow-[0_0_8px_rgba(255,70,210,0.9)]" />
                 Free arcade shooter · runs in your browser
               </span>
               <h1 className="mt-5 max-w-xl font-display text-5xl font-black leading-[1.02] tracking-tight sm:text-6xl">
                 Enter Crystal Land.
                 <br />
-                <span className="bg-gradient-to-r from-cyan-300 via-sky-300 to-violet-300 bg-clip-text text-transparent text-glow">
+                <span className="bg-gradient-to-r from-fuchsia-300 via-amber-200 to-emerald-300 bg-clip-text text-transparent text-glow">
                   Bank the gems.
                 </span>
               </h1>
@@ -106,7 +106,7 @@ export default async function Home() {
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Button
                   asChild
-                  className="h-12 rounded-xl bg-cyan-300 px-6 text-base font-semibold text-[#031018] shadow-[0_0_40px_-10px_rgba(34,211,238,0.9)] hover:bg-cyan-200"
+                  className="h-12 rounded-xl bg-fuchsia-300 px-6 text-base font-semibold text-[#19021c] shadow-[0_0_40px_-10px_rgba(255,70,210,0.9)] hover:bg-fuchsia-200"
                 >
                   <Link href={playHref}>
                     <Play className="fill-current" /> {signedIn ? "Play now" : "Play free"}
@@ -128,7 +128,7 @@ export default async function Home() {
                   <GemGlyph className="size-3.5 text-emerald-300" /> Play first · earn gems every run
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Shield className="size-3.5 text-cyan-300" /> Buying is optional
+                  <Shield className="size-3.5 text-fuchsia-300" /> Buying is optional
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Trophy className="size-3.5 text-amber-300" /> Global leaderboard
@@ -137,11 +137,11 @@ export default async function Home() {
             </div>
 
             <div className="relative">
-              <div className="game-surface relative overflow-hidden rounded-3xl border border-cyan-300/20 shadow-[0_0_100px_-30px_rgba(34,211,238,0.55)]">
+              <div className="game-surface relative overflow-hidden rounded-3xl border border-fuchsia-300/20 shadow-[0_0_100px_-30px_rgba(255,70,210,0.55)]">
                 <div className="starfield animate-drift absolute inset-0 opacity-70" aria-hidden="true" />
-                <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#03060f]/80 to-transparent" aria-hidden="true" />
+                <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#12041f]/80 to-transparent" aria-hidden="true" />
 
-                <div className="relative flex items-center justify-between px-4 pt-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-200/70">
+                <div className="relative flex items-center justify-between px-4 pt-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-fuchsia-200/70">
                   <span>Run 01 · Wave 07</span>
                   <span className="flex items-center gap-1.5">
                     <span className="size-1.5 animate-pulse rounded-full bg-rose-400" /> Live
@@ -158,19 +158,19 @@ export default async function Home() {
                   <div className="absolute bottom-24 left-16 animate-float">
                     <GemGlyph className="size-4 text-emerald-200/60" />
                   </div>
-                  <div className="absolute right-8 top-10 size-24 rounded-full bg-cyan-400/10 blur-2xl" aria-hidden="true" />
+                  <div className="absolute right-8 top-10 size-24 rounded-full bg-fuchsia-400/10 blur-2xl" aria-hidden="true" />
                   <ShipGlyph ship={SHIPS[1]} className="h-44 animate-float sm:h-52" />
                 </div>
 
                 <div className="relative flex items-end justify-between gap-3 border-t border-white/10 bg-black/25 px-4 py-3">
                   <div>
-                    <p className="text-[9px] uppercase tracking-[0.2em] text-cyan-200/60">Score</p>
+                    <p className="text-[9px] uppercase tracking-[0.2em] text-fuchsia-200/60">Score</p>
                     <p className="font-display text-xl font-bold tabular-nums">24,850</p>
                   </div>
                   <div className="flex items-center gap-1.5 pb-1">
                     <HeartPulse className="size-4 fill-rose-400/80 text-rose-400" />
                     <HeartPulse className="size-4 fill-rose-400/80 text-rose-400" />
-                    <Shield className="size-4 fill-cyan-400/30 text-cyan-300" />
+                    <Shield className="size-4 fill-fuchsia-400/30 text-fuchsia-300" />
                   </div>
                   <div className="rounded-full border border-violet-300/30 bg-violet-500/20 px-2.5 py-1 text-[10px] font-bold text-violet-100">
                     ×2.5 COMBO
@@ -194,7 +194,7 @@ export default async function Home() {
         <section id="loop" className="border-y border-white/[0.06] bg-white/[0.015]">
           <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
             <div className="max-w-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">The loop</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-fuchsia-300/80">The loop</p>
               <h2 className="mt-2 font-display text-3xl font-bold tracking-tight">
                 One run. Three decisions.
               </h2>
@@ -211,7 +211,7 @@ export default async function Home() {
                     <span className="absolute right-5 top-5 font-display text-3xl font-bold text-white/[0.06]">
                       0{index + 1}
                     </span>
-                    <span className="grid size-11 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-400/5 text-cyan-300">
+                    <span className="grid size-11 place-items-center rounded-xl border border-fuchsia-300/20 bg-fuchsia-400/5 text-fuchsia-300">
                       <Icon className="size-5" />
                     </span>
                     <h3 className="mt-4 font-display text-base font-semibold">{step.title}</h3>
@@ -226,7 +226,7 @@ export default async function Home() {
         <section id="upgrades" className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Upgrades</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-fuchsia-300/80">Upgrades</p>
               <h2 className="mt-2 font-display text-3xl font-bold tracking-tight">
                 Six tracks. Permanent gains.
               </h2>
@@ -248,7 +248,7 @@ export default async function Home() {
               return (
                 <div key={upgrade.id} className="panel panel-hover rounded-2xl p-5">
                   <div className="flex items-center gap-3">
-                    <span className="grid size-9 place-items-center rounded-lg border border-cyan-300/20 bg-cyan-400/5 text-cyan-300">
+                    <span className="grid size-9 place-items-center rounded-lg border border-fuchsia-300/20 bg-fuchsia-400/5 text-fuchsia-300">
                       <Icon className="size-4" />
                     </span>
                     <h3 className="font-display text-sm font-semibold tracking-wide">{upgrade.name}</h3>
@@ -257,7 +257,7 @@ export default async function Home() {
                     </span>
                   </div>
                   <p className="mt-3 text-sm text-muted-foreground">{upgrade.blurb}</p>
-                  <p className="mt-3 text-xs text-cyan-300/80">{upgradeEffect(upgrade.id, upgrade.maxLevel)}</p>
+                  <p className="mt-3 text-xs text-fuchsia-300/80">{upgradeEffect(upgrade.id, upgrade.maxLevel)}</p>
                 </div>
               );
             })}
@@ -301,7 +301,7 @@ export default async function Home() {
           <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Gem packs</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-fuchsia-300/80">Gem packs</p>
                 <h2 className="mt-2 font-display text-3xl font-bold tracking-tight">
                   Shortcut the grind. Not the skill.
                 </h2>
@@ -363,9 +363,9 @@ export default async function Home() {
         <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
           <div className="panel relative overflow-hidden rounded-3xl px-6 py-12 text-center sm:px-12">
             <div className="starfield absolute inset-0 opacity-40" aria-hidden="true" />
-            <div className="pointer-events-none absolute left-1/2 top-1/2 size-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-400/10 blur-[100px]" aria-hidden="true" />
+            <div className="pointer-events-none absolute left-1/2 top-1/2 size-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-fuchsia-400/10 blur-[100px]" aria-hidden="true" />
             <div className="relative">
-              <span className="mx-auto grid size-12 place-items-center rounded-2xl border border-cyan-300/25 bg-cyan-400/10 text-cyan-300">
+              <span className="mx-auto grid size-12 place-items-center rounded-2xl border border-fuchsia-300/25 bg-fuchsia-400/10 text-fuchsia-300">
                 <Play className="size-5 fill-current" />
               </span>
               <h2 className="mt-4 font-display text-3xl font-bold tracking-tight">
@@ -375,7 +375,7 @@ export default async function Home() {
                 Create a pilot, fly your first run, and see how far the starter ship can go.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <Button asChild className="h-11 rounded-lg bg-cyan-300 px-6 text-[#031018] hover:bg-cyan-200">
+                <Button asChild className="h-11 rounded-lg bg-fuchsia-300 px-6 text-[#19021c] hover:bg-fuchsia-200">
                   <Link href={playHref}>
                     {signedIn ? "Enter hangar" : "Create a free pilot"} <ArrowRight />
                   </Link>

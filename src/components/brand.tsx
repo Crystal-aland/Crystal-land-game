@@ -12,9 +12,10 @@ export function RiftMark({ className }: { className?: string }) {
     >
       <defs>
         <linearGradient id="rift-mark-gradient" x1="4" y1="2" x2="36" y2="38">
-          <stop stopColor="#67e8f9" />
-          <stop offset="0.55" stopColor="#22d3ee" />
-          <stop offset="1" stopColor="#a78bfa" />
+          <stop stopColor="#3dffe0" />
+          <stop offset="0.33" stopColor="#ffd23d" />
+          <stop offset="0.66" stopColor="#ff46d2" />
+          <stop offset="1" stopColor="#8b5cf6" />
         </linearGradient>
       </defs>
       <path
@@ -49,8 +50,8 @@ export function BrandLink({
 }) {
   return (
     <Link href={href} className={cn("group flex shrink-0 items-center gap-2.5", className)}>
-      <span className="relative grid size-9 shrink-0 place-items-center rounded-xl border border-cyan-300/25 bg-cyan-400/5">
-        <span className="absolute inset-0 rounded-xl bg-cyan-400/10 blur-md transition-opacity group-hover:opacity-100 opacity-60" />
+      <span className="relative grid size-9 shrink-0 place-items-center rounded-xl border border-fuchsia-300/25 bg-fuchsia-400/5">
+        <span className="absolute inset-0 rounded-xl bg-fuchsia-400/10 blur-md transition-opacity group-hover:opacity-100 opacity-60" />
         <RiftMark className="relative size-6" />
       </span>
       <span
@@ -59,7 +60,7 @@ export function BrandLink({
           markOnlyOnMobile && "hidden sm:inline",
         )}
       >
-        CRYSTAL<span className="text-cyan-300"> LAND</span>
+        CRYSTAL<span className="bg-gradient-to-r from-fuchsia-300 via-amber-200 to-emerald-300 bg-clip-text text-transparent"> LAND</span>
       </span>
     </Link>
   );

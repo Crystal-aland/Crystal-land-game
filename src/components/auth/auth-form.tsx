@@ -85,7 +85,7 @@ export function AuthForm({
   return (
     <div className="w-full">
       <div className="mb-8">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.22em] text-fuchsia-300/80">
           {isSignUp ? "New pilot" : "Pilot access"}
         </p>
         <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
@@ -178,7 +178,7 @@ export function AuthForm({
         <Button
           type="submit"
           disabled={pending}
-          className="h-11 w-full rounded-lg bg-cyan-300 text-[#031018] shadow-[0_0_30px_-8px_rgba(34,211,238,0.8)] hover:bg-cyan-200"
+          className="h-11 w-full rounded-lg bg-fuchsia-300 text-[#19021c] shadow-[0_0_30px_-8px_rgba(255,70,210,0.8)] hover:bg-fuchsia-200"
         >
           {pending ? (
             <>
@@ -195,7 +195,7 @@ export function AuthForm({
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         {isSignUp ? "Already flying?" : "New to Crystal Land?"}{" "}
-        <Link href={otherHref} className="font-medium text-cyan-300 hover:text-cyan-200">
+        <Link href={otherHref} className="font-medium text-fuchsia-300 hover:text-fuchsia-200">
           {isSignUp ? "Sign in" : "Create an account"}
         </Link>
       </p>

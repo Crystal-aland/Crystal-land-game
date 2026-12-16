@@ -57,7 +57,7 @@ export function InstallAppButton() {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-400/10 text-cyan-300">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-fuchsia-300/20 bg-fuchsia-400/10 text-fuchsia-300">
           <Smartphone className="size-5" />
         </span>
         <div>
@@ -78,7 +78,7 @@ export function InstallAppButton() {
           type="button"
           onClick={() => void install()}
           disabled={installing}
-          className="shrink-0 rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200"
+          className="shrink-0 rounded-lg bg-fuchsia-300 text-[#19021c] hover:bg-fuchsia-200"
         >
           {installing ? <Loader2 className="animate-spin" /> : <Download />}
           {installing ? "Opening…" : "Install app"}

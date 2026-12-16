@@ -50,7 +50,7 @@ export default async function HangarPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Hangar</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-fuchsia-300/80">Hangar</p>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
             Ready, {firstName}?
           </h1>
@@ -58,7 +58,7 @@ export default async function HangarPage() {
             Your ship is fuelled. Every run earns gems toward the next upgrade.
           </p>
         </div>
-        <Button asChild className="h-11 rounded-lg bg-cyan-300 px-5 text-[#031018] hover:bg-cyan-200">
+        <Button asChild className="h-11 rounded-lg bg-fuchsia-300 px-5 text-[#19021c] hover:bg-fuchsia-200">
           <Link href="/play?start=1">
             <Play className="fill-current" /> Play now
           </Link>
@@ -136,7 +136,7 @@ export default async function HangarPage() {
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-400"
+                  className="h-full rounded-full bg-gradient-to-r from-fuchsia-400 to-violet-400"
                   style={{ width: `${Math.round((upgradeLevels / upgradeMax) * 100)}%` }}
                 />
               </div>
@@ -161,20 +161,20 @@ export default async function HangarPage() {
         <div className="panel rounded-2xl p-4 sm:p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-semibold tracking-wide">Recent runs</h2>
-            <Link href="/play?start=1" className="text-xs font-medium text-cyan-300 hover:text-cyan-200">
+            <Link href="/play?start=1" className="text-xs font-medium text-fuchsia-300 hover:text-fuchsia-200">
               Fly again
             </Link>
           </div>
           {runs.length === 0 ? (
             <div className="mt-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-white/12 px-4 py-8 text-center sm:px-6 sm:py-10">
-              <span className="grid size-11 place-items-center rounded-full border border-cyan-300/20 bg-cyan-400/5 text-cyan-300">
+              <span className="grid size-11 place-items-center rounded-full border border-fuchsia-300/20 bg-fuchsia-400/5 text-fuchsia-300">
                 <Play className="size-5" />
               </span>
               <p className="mt-3 text-sm font-medium">No runs logged yet</p>
               <p className="mt-1 max-w-xs text-xs text-muted-foreground">
                 Launch your first run to start earning gems and setting a high score.
               </p>
-              <Button asChild size="sm" className="mt-4 rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200">
+              <Button asChild size="sm" className="mt-4 rounded-lg bg-fuchsia-300 text-[#19021c] hover:bg-fuchsia-200">
                 <Link href="/play?start=1">Play now</Link>
               </Button>
             </div>
@@ -200,7 +200,7 @@ export default async function HangarPage() {
         <div className="panel rounded-2xl p-4 sm:p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-semibold tracking-wide">Top pilots</h2>
-            <Link href="/leaderboard" className="text-xs font-medium text-cyan-300 hover:text-cyan-200">
+            <Link href="/leaderboard" className="text-xs font-medium text-fuchsia-300 hover:text-fuchsia-200">
               Full ranks
             </Link>
           </div>
@@ -219,7 +219,7 @@ export default async function HangarPage() {
                   key={entry.userId}
                   className={cn(
                     "flex items-center gap-3 py-3",
-                    entry.userId === session.user.id && "text-cyan-200",
+                    entry.userId === session.user.id && "text-fuchsia-200",
                   )}
                 >
                   <span className="w-6 text-center text-xs font-semibold tabular-nums text-muted-foreground">

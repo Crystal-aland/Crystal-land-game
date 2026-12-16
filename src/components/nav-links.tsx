@@ -27,7 +27,7 @@ export function DesktopNav() {
             className={cn(
               "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               active
-                ? "bg-cyan-400/10 text-cyan-200"
+                ? "bg-fuchsia-400/10 text-fuchsia-200"
                 : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
             )}
           >
@@ -58,10 +58,10 @@ export function MobileNav() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
-                active ? "text-cyan-300" : "text-muted-foreground hover:text-foreground",
+                active ? "text-fuchsia-300" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Icon className={cn("size-5", active && "drop-shadow-[0_0_8px_rgba(34,211,238,0.7)]")} />
+              <Icon className={cn("size-5", active && "drop-shadow-[0_0_8px_rgba(255,70,210,0.7)]")} />
               {link.label}
             </Link>
           );

@@ -7,7 +7,7 @@ const VARIANT_CLASS: Record<"outline" | "ghost" | "secondary" | "default", strin
   outline: "border-white/15 bg-white/[0.03]",
   ghost: "text-muted-foreground hover:text-foreground",
   secondary: "",
-  default: "bg-cyan-300 text-[#031018] hover:bg-cyan-200",
+  default: "bg-fuchsia-300 text-[#19021c] hover:bg-fuchsia-200",
 };
 
 export function ContactButton({

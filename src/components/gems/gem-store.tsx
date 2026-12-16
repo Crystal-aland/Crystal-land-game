@@ -222,7 +222,7 @@ export function GemStore({
         description: `${data.gems} ${pack.color} gems — ${data.packName}`,
         order_id: data.orderId,
         prefill: data.prefill,
-        theme: { color: "#22d3ee" },
+        theme: { color: "#ff46d2" },
         handler: (response: RazorpayResponse) => {
           void confirmPayment(data.purchaseId as string, pack, response);
         },
@@ -258,7 +258,7 @@ export function GemStore({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Gem store</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-fuchsia-300/80">Gem store</p>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">Fuel the next upgrade</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Buy gems with Razorpay. Every pack is a one-time purchase you can buy again.
@@ -311,7 +311,7 @@ export function GemStore({
       )}
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-muted-foreground">
-        <GemGlyph className="size-3.5 text-cyan-300" />
+        <GemGlyph className="size-3.5 text-fuchsia-300" />
         Each colour funds different upgrades and ships. Every gem is worth ₹1.
       </div>
 
@@ -421,7 +421,7 @@ export function GemStore({
       </div>
 
       {confirming && (
-        <p className="flex items-center justify-center gap-2 text-sm text-cyan-200" role="status">
+        <p className="flex items-center justify-center gap-2 text-sm text-fuchsia-200" role="status">
           <Loader2 className="animate-spin" /> Confirming your payment…
         </p>
       )}
@@ -497,11 +497,11 @@ export function GemStore({
         <aside className="space-y-4">
           <div className="panel rounded-2xl p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-base font-semibold tracking-wide">
-              <ShieldCheck className="size-4 text-cyan-300" /> Secure checkout
+              <ShieldCheck className="size-4 text-fuchsia-300" /> Secure checkout
             </h2>
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li className="flex gap-2.5">
-                <Lock className="mt-0.5 size-4 shrink-0 text-cyan-300/80" />
+                <Lock className="mt-0.5 size-4 shrink-0 text-fuchsia-300/80" />
                 Payments are handled by Razorpay. Card details never touch Crystal Land.
               </li>
               <li className="flex gap-2.5">

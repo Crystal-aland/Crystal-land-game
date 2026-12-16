@@ -137,13 +137,20 @@ interface WaveState {
   intermission: number;
 }
 
-const ENEMY_STYLE: Record<EnemyType, { color: string; accent: string }> = {
-  scout: { color: "#fb7185", accent: "#fecdd3" },
-  weave: { color: "#c084fc", accent: "#e9d5ff" },
-  lancer: { color: "#fb923c", accent: "#fed7aa" },
-  bastion: { color: "#facc15", accent: "#fef9c3" },
-  boss: { color: "#f43f5e", accent: "#fda4af" },
+const ENEMY_STYLE: Record<EnemyType, { hue: number; accent: string }> = {
+  scout: { hue: 330, accent: "#ffd6f5" },
+  weave: { hue: 275, accent: "#f0d9ff" },
+  lancer: { hue: 25, accent: "#fff0c2" },
+  bastion: { hue: 58, accent: "#fdffd1" },
+  boss: { hue: 345, accent: "#ffd0e0" },
 };
+
+function hsl(hue: number, sat: number, light: number, alpha = 1): string {
+  const h = ((hue % 360) + 360) % 360;
+  return alpha >= 1
+    ? `hsl(${h} ${sat}% ${light}%)`
+    : `hsl(${h} ${sat}% ${light}% / ${alpha})`;
+}
 
 function rand(min: number, max: number): number {
   return min + Math.random() * (max - min);
@@ -293,7 +300,7 @@ export class GameEngine {
     this.combo = 0;
     this.mode = "playing";
     this.lastTime = performance.now();
-    this.spawnBurst(this.player.x, this.player.y, "#22d3ee", 36, 260);
+    this.spawnBurst(this.player.x, this.player.y, "#22d3ee", 44, 280);
     this.cb.onModeChange("playing");
     this.pushHud();
     this.cb.onSfx("shield");
@@ -526,11 +533,11 @@ export class GameEngine {
     ws.spawnTimer = 0.6;
     if (ws.wave % 5 === 0) {
       ws.toSpawn = 1;
-      this.addText(this.w / 2, this.h * 0.3, "DREADNOUGHT INBOUND", "#fb7185", 22);
+      this.addText(this.w / 2, this.h * 0.3, "DREADNOUGHT INBOUND", hsl((this.time * 180) % 360, 100, 68), 22);
       this.cb.onSfx("boss");
     } else {
       ws.toSpawn = Math.min(18, 5 + ws.wave * 2);
-      this.addText(this.w / 2, this.h * 0.28, `WAVE ${ws.wave}`, "#22d3ee", 26);
+      this.addText(this.w / 2, this.h * 0.28, `WAVE ${ws.wave}`, hsl((this.time * 120) % 360, 100, 72), 26);
       this.cb.onSfx("wave");
     }
     this.pushHud();
@@ -718,7 +725,7 @@ export class GameEngine {
         const mult = this.multiplier();
         this.score += Math.round(10 * g.value * mult);
         this.spawnBurst(g.x, g.y, "#34d399", 8, 120);
-        this.addText(g.x, g.y, `+${g.value}`, "#6ee7b7", 12);
+        this.addText(g.x, g.y, `+${g.value}`, hsl((g.phase * 90) % 360, 100, 78), 12);
         this.cb.onSfx("gem");
         this.gems.splice(i, 1);
       } else if (g.y > this.h + 24) {
@@ -773,7 +780,7 @@ export class GameEngine {
           this.bullets.splice(i, 1);
           e.hp -= b.damage;
           e.hitFlash = 0.09;
-          this.spawnBurst(b.x, b.y, ENEMY_STYLE[e.type].accent, 4, 90);
+          this.spawnBurst(b.x, b.y, this.enemyAccent(e.type), 4, 90);
           if (e.hp <= 0) this.destroyEnemy(e, true);
           else this.cb.onSfx("hit");
           break;
@@ -806,18 +813,16 @@ export class GameEngine {
     const index = this.enemies.indexOf(enemy);
     if (index === -1) return;
     this.enemies.splice(index, 1);
-    const style = ENEMY_STYLE[enemy.type];
-
     if (award) {
       this.combo += 1;
       const mult = this.multiplier();
       const gained = Math.round(enemy.scoreValue * mult);
       this.score += gained;
-      this.addText(enemy.x, enemy.y, `+${gained}`, style.accent, enemy.type === "boss" ? 24 : 14);
+      this.addText(enemy.x, enemy.y, `+${gained}`, this.enemyAccent(enemy.type), enemy.type === "boss" ? 24 : 14);
       if (!this.config.reducedMotion) this.shake = enemy.type === "boss" ? 26 : 8;
       this.cb.onSfx(enemy.type === "boss" ? "boss" : "explode");
-      this.spawnBurst(enemy.x, enemy.y, style.color, enemy.type === "boss" ? 90 : 18, enemy.type === "boss" ? 420 : 220);
-      this.spawnBurst(enemy.x, enemy.y, style.accent, enemy.type === "boss" ? 50 : 8, 160);
+      this.spawnBurst(enemy.x, enemy.y, this.enemyColor(enemy.type), enemy.type === "boss" ? 90 : 18, enemy.type === "boss" ? 420 : 220);
+      this.spawnBurst(enemy.x, enemy.y, this.enemyAccent(enemy.type), enemy.type === "boss" ? 50 : 8, 160);
       const dropCount = enemy.drop;
       const value = enemy.type === "boss" ? 4 : 1;
       for (let i = 0; i < dropCount; i++) {
@@ -832,7 +837,7 @@ export class GameEngine {
       }
       this.waveState.killed += 1;
     } else {
-      this.spawnBurst(enemy.x, enemy.y, style.color, 12, 180);
+      this.spawnBurst(enemy.x, enemy.y, this.enemyColor(enemy.type), 12, 180);
     }
   }
 
@@ -867,12 +872,21 @@ export class GameEngine {
     this.cb.onDeath(this.getStats());
   }
 
+  private enemyColor(type: EnemyType): string {
+    return hsl(ENEMY_STYLE[type].hue + this.time * 70, 100, 62);
+  }
+
+  private enemyAccent(type: EnemyType): string {
+    return hsl(ENEMY_STYLE[type].hue + this.time * 70 + 35, 100, 86);
+  }
+
   private multiplier(): number {
     return 1 + Math.min(4, Math.floor(this.combo / 8) * 0.5);
   }
 
-  private spawnBurst(x: number, y: number, color: string, count: number, speed: number) {
+  private spawnBurst(x: number, y: number, _color: string, count: number, speed: number) {
     const amount = this.config.reducedMotion ? Math.ceil(count / 2) : count;
+    const baseHue = (this.time * 120 + Math.random() * 360) % 360;
     for (let i = 0; i < amount; i++) {
       const angle = Math.random() * Math.PI * 2;
       const velocity = rand(speed * 0.25, speed);
@@ -884,8 +898,8 @@ export class GameEngine {
         vy: Math.sin(angle) * velocity,
         life,
         maxLife: life,
-        size: rand(1.2, 3.4),
-        color,
+        size: rand(1.2, 3.6),
+        color: hsl(baseHue + i * 23, 100, 66),
       });
     }
   }
@@ -937,6 +951,7 @@ export class GameEngine {
     ctx.save();
     ctx.translate(shakeX, shakeY);
 
+    this.drawBackground();
     this.drawStars();
     this.drawGems();
     this.drawEnemyBullets();
@@ -949,11 +964,70 @@ export class GameEngine {
     ctx.restore();
   }
 
+  private drawBackground() {
+    const ctx = this.ctx;
+    const t = this.config.reducedMotion ? this.time * 0.2 : this.time;
+    const cx = this.w / 2;
+    const cy = this.h * 0.42;
+    const maxR = Math.hypot(this.w, this.h) * 0.62;
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+
+    // Slowly rotating aurora beams
+    const beams = 14;
+    for (let i = 0; i < beams; i++) {
+      const angle = t * 0.16 + (i / beams) * Math.PI * 2;
+      const hue = (t * 38 + i * 360 / beams) % 360;
+      const spread = 0.11;
+      ctx.globalAlpha = 0.07 + 0.03 * Math.sin(t * 1.4 + i);
+      ctx.fillStyle = hsl(hue, 100, 58);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(
+        cx + Math.cos(angle - spread * 0.35) * maxR,
+        cy + Math.sin(angle - spread * 0.35) * maxR,
+      );
+      ctx.lineTo(cx + Math.cos(angle + spread * 0.35) * maxR, cy + Math.sin(angle + spread * 0.35) * maxR);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Pulsing psychedelic rings
+    const rings = 7;
+    for (let i = 0; i < rings; i++) {
+      const phase = (t * 0.35 + i / rings) % 1;
+      const radius = phase * maxR;
+      const hue = (t * 60 + i * 52) % 360;
+      ctx.globalAlpha = (1 - phase) * 0.28;
+      ctx.strokeStyle = hsl(hue, 100, 62);
+      ctx.lineWidth = 2 + (1 - phase) * 8;
+      ctx.beginPath();
+      ctx.arc(cx + Math.sin(t * 0.5 + i) * 40, cy + Math.cos(t * 0.4 + i) * 30, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Central swirling nebula glow
+    const haze = ctx.createRadialGradient(cx, cy, 0, cx, cy, this.w * 0.75);
+    haze.addColorStop(0, hsl((t * 55) % 360, 100, 60, 0.22));
+    haze.addColorStop(0.45, hsl((t * 55 + 120) % 360, 100, 55, 0.12));
+    haze.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, this.w, this.h);
+
+    ctx.restore();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  }
+
   private drawStars() {
     const ctx = this.ctx;
-    for (const star of this.stars) {
+    const t = this.time;
+    for (let i = 0; i < this.stars.length; i++) {
+      const star = this.stars[i];
       ctx.globalAlpha = 0.2 + star.z * 0.7;
-      ctx.fillStyle = star.z > 0.75 ? "#bae6fd" : "#94a3b8";
+      ctx.fillStyle = star.z > 0.75 ? hsl((t * 45 + i * 24) % 360, 100, 78) : "#b9a6d8";
       ctx.fillRect(star.x, star.y, star.size, star.size);
     }
     ctx.globalAlpha = 1;
@@ -963,7 +1037,6 @@ export class GameEngine {
     const p = this.player;
     if (p.lives <= 0) return;
     const ctx = this.ctx;
-    const ship = this.config.ship;
     const tilt = Math.max(-0.24, Math.min(0.24, p.vx / 1600));
 
     ctx.save();
@@ -972,9 +1045,10 @@ export class GameEngine {
 
     if (p.invuln > 0) ctx.globalAlpha = 0.45 + Math.sin(this.time * 24) * 0.35;
 
-    const flame = 12 + Math.sin(this.time * 40) * 5;
+    const flame = 14 + Math.sin(this.time * 40) * 6;
     const flameGradient = ctx.createLinearGradient(0, p.r * 0.5, 0, p.r * 0.5 + flame);
-    flameGradient.addColorStop(0, ship.trail);
+    flameGradient.addColorStop(0, hsl((this.time * 180) % 360, 100, 62));
+    flameGradient.addColorStop(0.5, hsl((this.time * 180 + 80) % 360, 100, 55, 0.6));
     flameGradient.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = flameGradient;
     ctx.beginPath();
@@ -986,9 +1060,9 @@ export class GameEngine {
 
     if (p.shield > 0) {
       ctx.globalAlpha = 0.45 + Math.sin(this.time * 4) * 0.15;
-      ctx.strokeStyle = "#67e8f9";
+      ctx.strokeStyle = hsl((this.time * 140 + 180) % 360, 100, 78);
       ctx.lineWidth = 2;
-      ctx.shadowColor = "#22d3ee";
+      ctx.shadowColor = hsl((this.time * 140 + 180) % 360, 100, 60);
       ctx.shadowBlur = 14;
       ctx.beginPath();
       ctx.arc(0, 0, p.r + 10, 0, Math.PI * 2);
@@ -996,14 +1070,18 @@ export class GameEngine {
       ctx.shadowBlur = 0;
     }
 
+    const hueShift = (this.time * 90) % 360;
+    const bodyColor = hsl(hueShift + 190, 100, 62);
+    const accentColor = hsl(hueShift + 250, 100, 84);
     const gradient = ctx.createLinearGradient(0, -p.r, 0, p.r);
-    gradient.addColorStop(0, ship.accent);
-    gradient.addColorStop(1, ship.body);
+    gradient.addColorStop(0, accentColor);
+    gradient.addColorStop(0.5, bodyColor);
+    gradient.addColorStop(1, hsl(hueShift + 310, 100, 55));
     ctx.fillStyle = gradient;
-    ctx.strokeStyle = ship.accent;
+    ctx.strokeStyle = accentColor;
     ctx.lineWidth = 1.5;
-    ctx.shadowColor = ship.body;
-    ctx.shadowBlur = 18;
+    ctx.shadowColor = hsl(hueShift + 220, 100, 60);
+    ctx.shadowBlur = 22;
 
     ctx.beginPath();
     ctx.moveTo(0, -p.r);
@@ -1031,13 +1109,14 @@ export class GameEngine {
   private drawEnemies() {
     const ctx = this.ctx;
     for (const e of this.enemies) {
-      const style = ENEMY_STYLE[e.type];
+      const color = this.enemyColor(e.type);
+      const accent = this.enemyAccent(e.type);
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.shadowColor = style.color;
+      ctx.shadowColor = color;
       ctx.shadowBlur = e.type === "boss" ? 34 : 14;
-      ctx.strokeStyle = e.hitFlash > 0 ? "#ffffff" : style.accent;
-      ctx.fillStyle = e.hitFlash > 0 ? "#ffffff" : style.color;
+      ctx.strokeStyle = e.hitFlash > 0 ? "#ffffff" : accent;
+      ctx.fillStyle = e.hitFlash > 0 ? "#ffffff" : color;
       ctx.lineWidth = 2;
 
       if (e.type === "scout") {
@@ -1077,7 +1156,7 @@ export class GameEngine {
         ctx.stroke();
         ctx.beginPath();
         ctx.arc(0, 0, e.r * 0.32, 0, Math.PI * 2);
-        ctx.fillStyle = style.accent;
+        ctx.fillStyle = accent;
         ctx.fill();
       } else if (e.type === "bastion") {
         ctx.beginPath();
@@ -1109,7 +1188,7 @@ export class GameEngine {
         ctx.beginPath();
         ctx.arc(0, 0, r * 0.4, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = style.accent;
+        ctx.fillStyle = accent;
         ctx.beginPath();
         ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2);
         ctx.fill();
@@ -1130,9 +1209,10 @@ export class GameEngine {
     const ctx = this.ctx;
     ctx.globalCompositeOperation = "lighter";
     for (const b of this.bullets) {
-      ctx.fillStyle = "#67e8f9";
-      ctx.shadowColor = "#22d3ee";
-      ctx.shadowBlur = 12;
+      const hue = (this.time * 200 + b.y * 0.6) % 360;
+      ctx.fillStyle = hsl(hue, 100, 76);
+      ctx.shadowColor = hsl(hue, 100, 58);
+      ctx.shadowBlur = 16;
       ctx.beginPath();
       ctx.ellipse(b.x, b.y, b.r, b.r * 2.8, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -1145,9 +1225,10 @@ export class GameEngine {
     const ctx = this.ctx;
     ctx.globalCompositeOperation = "lighter";
     for (const b of this.enemyBullets) {
-      ctx.fillStyle = "#fb7185";
-      ctx.shadowColor = "#f43f5e";
-      ctx.shadowBlur = 14;
+      const hue = (this.time * -160 + b.y * 0.8) % 360;
+      ctx.fillStyle = hsl(hue, 100, 70);
+      ctx.shadowColor = hsl(hue, 100, 55);
+      ctx.shadowBlur = 18;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
       ctx.fill();
@@ -1164,11 +1245,12 @@ export class GameEngine {
       ctx.save();
       ctx.translate(g.x, g.y);
       ctx.rotate(g.rot);
-      ctx.fillStyle = "#34d399";
-      ctx.strokeStyle = "#a7f3d0";
+      const hue = (g.phase * 90 + g.value * 40) % 360;
+      ctx.fillStyle = hsl(hue, 100, 62);
+      ctx.strokeStyle = hsl(hue + 40, 100, 86);
       ctx.lineWidth = 1;
-      ctx.shadowColor = "#10b981";
-      ctx.shadowBlur = 14;
+      ctx.shadowColor = hsl(hue, 100, 55);
+      ctx.shadowBlur = 18;
       ctx.beginPath();
       ctx.moveTo(0, -size);
       ctx.lineTo(size * 0.8, 0);
@@ -1197,11 +1279,14 @@ export class GameEngine {
     for (const part of this.particles) {
       ctx.globalAlpha = Math.max(0, part.life / part.maxLife);
       ctx.fillStyle = part.color;
+      ctx.shadowColor = part.color;
+      ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.arc(part.x, part.y, part.size, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
     ctx.globalCompositeOperation = "source-over";
   }
 
@@ -1212,10 +1297,13 @@ export class GameEngine {
     for (const t of this.texts) {
       ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
       ctx.fillStyle = t.color;
+      ctx.shadowColor = t.color;
+      ctx.shadowBlur = 12;
       ctx.font = `700 ${t.size}px ui-monospace, SFMono-Regular, monospace`;
       ctx.fillText(t.text, t.x, t.y);
     }
     ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
     ctx.textAlign = "start";
   }
 }

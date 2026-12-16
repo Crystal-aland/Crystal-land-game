@@ -226,7 +226,7 @@ export function ShopClient({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Ship shop</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-fuchsia-300/80">Ship shop</p>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">Upgrade your crystal runner</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             White, black and green gems each unlock different upgrades and ships.
@@ -242,10 +242,10 @@ export function ShopClient({
 
       <Tabs defaultValue="upgrades" className="gap-5">
         <TabsList className="h-10 rounded-lg border border-white/10 bg-white/[0.03] p-1">
-          <TabsTrigger value="upgrades" className="rounded-md px-3 data-[state=active]:bg-cyan-400/15 data-[state=active]:text-cyan-100 sm:px-4">
+          <TabsTrigger value="upgrades" className="rounded-md px-3 data-[state=active]:bg-fuchsia-400/15 data-[state=active]:text-fuchsia-100 sm:px-4">
             Upgrades
           </TabsTrigger>
-          <TabsTrigger value="ships" className="rounded-md px-3 data-[state=active]:bg-cyan-400/15 data-[state=active]:text-cyan-100 sm:px-4">
+          <TabsTrigger value="ships" className="rounded-md px-3 data-[state=active]:bg-fuchsia-400/15 data-[state=active]:text-fuchsia-100 sm:px-4">
             Ships <span className="ml-1.5 text-xs text-muted-foreground">{ownedShips}/{ships.length}</span>
           </TabsTrigger>
         </TabsList>
@@ -334,7 +334,7 @@ export function ShopClient({
                         className={cn(
                           "h-1.5 flex-1 rounded-full",
                           index < upgrade.level
-                            ? "bg-gradient-to-r from-cyan-300 to-violet-300 shadow-[0_0_10px_rgba(34,211,238,0.6)]"
+                            ? "bg-gradient-to-r from-fuchsia-300 to-violet-300 shadow-[0_0_10px_rgba(255,70,210,0.6)]"
                             : "bg-white/10",
                         )}
                       />
@@ -347,7 +347,7 @@ export function ShopClient({
                         {upgradeEffect(upgrade.id, upgrade.level)}
                       </p>
                       {!maxed && (
-                        <p className="mt-0.5 text-xs text-cyan-300/80">
+                        <p className="mt-0.5 text-xs text-fuchsia-300/80">
                           Next: {upgradeEffect(upgrade.id, upgrade.level + 1)}
                         </p>
                       )}
@@ -432,11 +432,11 @@ function ShipShowcase({
     <div
       className={cn(
         "panel panel-hover group relative flex flex-col overflow-hidden rounded-3xl",
-        ship.selected ? "border-cyan-300/50" : rarity.frame,
+        ship.selected ? "border-fuchsia-300/50" : rarity.frame,
       )}
       style={{
         boxShadow: ship.selected
-          ? `0 1px 0 rgba(255,255,255,0.08) inset, 0 30px 80px -36px ${rarity.glow}, 0 0 0 1px rgba(34,211,238,0.25)`
+          ? `0 1px 0 rgba(255,255,255,0.08) inset, 0 30px 80px -36px ${rarity.glow}, 0 0 0 1px rgba(255,70,210,0.25)`
           : `0 1px 0 rgba(255,255,255,0.05) inset, 0 30px 80px -38px ${rarity.glow}`,
       }}
     >
@@ -455,7 +455,7 @@ function ShipShowcase({
       <div className="relative flex items-center justify-between gap-2 px-4 pt-4 sm:px-5">
         <RarityBadge rarity={ship.rarity} />
         {ship.selected ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-cyan-300/35 bg-cyan-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-100">
+          <span className="inline-flex items-center gap-1 rounded-full border border-fuchsia-300/35 bg-fuchsia-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-fuchsia-100">
             <Check className="size-3" /> Active
           </span>
         ) : ship.owned ? (
@@ -550,7 +550,7 @@ function ShipShowcase({
               "h-11 w-full rounded-xl font-semibold",
               ship.selected
                 ? "border-white/15 bg-white/[0.03]"
-                : "bg-cyan-300 text-[#031018] hover:bg-cyan-200",
+                : "bg-fuchsia-300 text-[#19021c] hover:bg-fuchsia-200",
             )}
             disabled={ship.selected || busy}
             onClick={onAction}

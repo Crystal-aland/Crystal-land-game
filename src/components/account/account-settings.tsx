@@ -73,7 +73,7 @@ export function AccountSettings({ name }: { name: string }) {
             {error}
           </p>
         )}
-        <Button type="submit" disabled={pending} className="rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200">
+        <Button type="submit" disabled={pending} className="rounded-lg bg-fuchsia-300 text-[#19021c] hover:bg-fuchsia-200">
           {pending ? <Loader2 className="animate-spin" /> : <Save />}
           {pending ? "Saving…" : "Save name"}
         </Button>
