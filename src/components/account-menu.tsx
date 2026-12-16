@@ -60,10 +60,10 @@ export function AccountMenu({
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className="h-10 gap-2 rounded-full border-white/10 bg-white/[0.03] pl-1 pr-3 hover:bg-white/[0.07]"
+          className="h-9 gap-2 rounded-full border-white/10 bg-white/[0.03] px-0 hover:bg-white/[0.07] sm:h-10 sm:pl-1 sm:pr-3"
           aria-label="Open account menu"
         >
-          <span className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-cyan-300/25 to-violet-400/25 text-xs font-semibold text-cyan-100">
+          <span className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-cyan-300/25 to-violet-400/25 text-xs font-semibold text-cyan-100 sm:size-8">
             {initials(name)}
           </span>
           <span className="hidden max-w-28 truncate text-sm sm:block">

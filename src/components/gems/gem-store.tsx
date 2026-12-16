@@ -259,7 +259,7 @@ export function GemStore({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Gem store</p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Fuel the next upgrade</h1>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">Fuel the next upgrade</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Buy gems with Razorpay. Every pack is a one-time purchase you can buy again.
           </p>
@@ -349,7 +349,7 @@ export function GemStore({
                     <div
                       key={pack.id}
                       className={cn(
-                        "panel panel-hover relative flex flex-col overflow-hidden rounded-2xl p-5",
+                        "panel panel-hover relative flex flex-col overflow-hidden rounded-2xl p-4 sm:p-5",
                         GEM_CARD[pack.color],
                       )}
                     >
@@ -427,7 +427,7 @@ export function GemStore({
       )}
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <section id="history" className="panel rounded-2xl p-6">
+        <section id="history" className="panel rounded-2xl p-4 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-base font-semibold tracking-wide">Purchase history</h2>
@@ -437,7 +437,7 @@ export function GemStore({
           </div>
 
           {history.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-dashed border-white/12 px-6 py-10 text-center">
+            <div className="mt-6 rounded-xl border border-dashed border-white/12 px-4 py-8 text-center sm:px-6 sm:py-10">
               <GemGlyph className="mx-auto size-6 text-muted-foreground" />
               <p className="mt-3 text-sm font-medium">No purchases yet</p>
               <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">
@@ -495,7 +495,7 @@ export function GemStore({
         </section>
 
         <aside className="space-y-4">
-          <div className="panel rounded-2xl p-6">
+          <div className="panel rounded-2xl p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-base font-semibold tracking-wide">
               <ShieldCheck className="size-4 text-cyan-300" /> Secure checkout
             </h2>
@@ -514,7 +514,7 @@ export function GemStore({
               </li>
             </ul>
           </div>
-          <div className="panel rounded-2xl p-6">
+          <div className="panel rounded-2xl p-4 sm:p-6">
             <h2 className="font-display text-base font-semibold tracking-wide">What gems buy</h2>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li>Permanent hull, shield and firepower upgrades</li>

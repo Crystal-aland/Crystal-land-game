@@ -51,7 +51,7 @@ export default async function HangarPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Hangar</p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
             Ready, {firstName}?
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -66,7 +66,7 @@ export default async function HangarPage() {
       </div>
 
       <section className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
-        <div className="panel relative overflow-hidden rounded-2xl p-6">
+        <div className="panel relative overflow-hidden rounded-2xl p-4 sm:p-6">
           <div className="starfield animate-drift absolute inset-0 opacity-40" aria-hidden="true" />
           <div
             className="absolute -right-16 -top-20 size-72 rounded-full opacity-20 blur-[90px]"
@@ -107,7 +107,7 @@ export default async function HangarPage() {
           </div>
         </div>
 
-        <div className="panel flex flex-col rounded-2xl p-6">
+        <div className="panel flex flex-col rounded-2xl p-4 sm:p-6">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
               Gem wallets
@@ -158,7 +158,7 @@ export default async function HangarPage() {
       </section>
 
       <section className="grid gap-5 lg:grid-cols-2">
-        <div className="panel rounded-2xl p-6">
+        <div className="panel rounded-2xl p-4 sm:p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-semibold tracking-wide">Recent runs</h2>
             <Link href="/play?start=1" className="text-xs font-medium text-cyan-300 hover:text-cyan-200">
@@ -166,7 +166,7 @@ export default async function HangarPage() {
             </Link>
           </div>
           {runs.length === 0 ? (
-            <div className="mt-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-white/12 px-6 py-10 text-center">
+            <div className="mt-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-white/12 px-4 py-8 text-center sm:px-6 sm:py-10">
               <span className="grid size-11 place-items-center rounded-full border border-cyan-300/20 bg-cyan-400/5 text-cyan-300">
                 <Play className="size-5" />
               </span>
@@ -197,7 +197,7 @@ export default async function HangarPage() {
           )}
         </div>
 
-        <div className="panel rounded-2xl p-6">
+        <div className="panel rounded-2xl p-4 sm:p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-semibold tracking-wide">Top pilots</h2>
             <Link href="/leaderboard" className="text-xs font-medium text-cyan-300 hover:text-cyan-200">

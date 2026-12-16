@@ -179,7 +179,16 @@ export class GameEngine {
   private stars: Star[] = [];
 
   private keys = new Set<string>();
-  private pointer = { active: false, x: 0, y: 0 };
+  private pointer = {
+    active: false,
+    id: -1,
+    startX: 0,
+    startY: 0,
+    shipX: 0,
+    shipY: 0,
+    x: 0,
+    y: 0,
+  };
   private shake = 0;
   private combo = 0;
   private score = 0;
@@ -229,6 +238,7 @@ export class GameEngine {
   }
 
   start() {
+    this.pointer.active = false;
     this.mode = "playing";
     this.time = 0;
     this.score = 0;
@@ -251,6 +261,7 @@ export class GameEngine {
 
   pause() {
     if (this.mode !== "playing") return;
+    this.pointer.active = false;
     this.mode = "paused";
     this.cb.onModeChange("paused");
   }
@@ -268,6 +279,7 @@ export class GameEngine {
   }
 
   revive() {
+    this.pointer.active = false;
     const hull = this.config.upgrades.hull ?? 0;
     const shield = this.config.upgrades.shield ?? 0;
     this.player.lives = 1 + hull;
@@ -329,8 +341,9 @@ export class GameEngine {
 
   private resize() {
     const rect = this.canvas.getBoundingClientRect();
-    const nextW = Math.max(320, rect.width || this.w);
-    const nextH = Math.max(380, rect.height || this.h);
+    const nextW = Math.max(240, rect.width || this.w);
+    const nextH = Math.max(320, rect.height || this.h);
+    this.pointer.active = false;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.w = nextW;
     this.h = nextH;
@@ -362,36 +375,36 @@ export class GameEngine {
 
   private onPointerDown = (event: PointerEvent) => {
     if (this.mode !== "playing") return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const rect = this.canvas.getBoundingClientRect();
     this.pointer.active = true;
-    this.pointer.x = event.clientX;
-    this.pointer.y = event.clientY;
+    this.pointer.id = event.pointerId;
+    this.pointer.startX = event.clientX - rect.left;
+    this.pointer.startY = event.clientY - rect.top;
+    this.pointer.shipX = this.player.x;
+    this.pointer.shipY = this.player.y;
+    this.pointer.x = this.player.x;
+    this.pointer.y = this.player.y;
     this.canvas.setPointerCapture(event.pointerId);
-    this.updatePointerTarget(event);
   };
 
   private onPointerMove = (event: PointerEvent) => {
-    if (!this.pointer.active) return;
-    this.updatePointerTarget(event);
+    if (!this.pointer.active || event.pointerId !== this.pointer.id) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    this.pointer.x = this.pointer.shipX + (x - this.pointer.startX);
+    this.pointer.y = this.pointer.shipY + (y - this.pointer.startY);
   };
 
   private onPointerUp = (event: PointerEvent) => {
+    if (this.pointer.active && event.pointerId !== this.pointer.id) return;
     this.pointer.active = false;
+    this.pointer.id = -1;
     if (this.canvas.hasPointerCapture(event.pointerId)) {
       this.canvas.releasePointerCapture(event.pointerId);
     }
   };
-
-  private updatePointerTarget(event: PointerEvent) {
-    const rect = this.canvas.getBoundingClientRect();
-    this.pointer.x = event.clientX - rect.left;
-    this.pointer.y = event.clientY - rect.top;
-    if (this.mode === "playing") {
-      const targetX = Math.min(Math.max(this.pointer.x, 24), this.w - 24);
-      const targetY = Math.min(Math.max(this.pointer.y - 44, 60), this.h - 24);
-      this.player.x += (targetX - this.player.x) * 0.55;
-      this.player.y += (targetY - this.player.y) * 0.55;
-    }
-  }
 
   private loop = () => {
     const now = performance.now();
@@ -433,6 +446,16 @@ export class GameEngine {
     }
     if (!this.pointer.active && dx === 0) p.x += p.vx * dt;
     if (!this.pointer.active && dy === 0) p.y += p.vy * dt;
+
+    if (this.pointer.active) {
+      const targetX = Math.min(Math.max(this.pointer.x, p.r + 12), this.w - p.r - 12);
+      const targetY = Math.min(Math.max(this.pointer.y, 64), this.h - p.r - 12);
+      const follow = 1 - Math.exp(-dt * 20);
+      const beforeX = p.x;
+      p.x += (targetX - p.x) * follow;
+      p.y += (targetY - p.y) * follow;
+      p.vx = (p.x - beforeX) / Math.max(dt, 0.001);
+    }
 
     p.x = Math.min(Math.max(p.x, p.r + 12), this.w - p.r - 12);
     p.y = Math.min(Math.max(p.y, 64), this.h - p.r - 12);
@@ -835,6 +858,7 @@ export class GameEngine {
   }
 
   private die() {
+    this.pointer.active = false;
     this.mode = "dead";
     this.spawnBurst(this.player.x, this.player.y, "#22d3ee", 70, 380);
     this.spawnBurst(this.player.x, this.player.y, "#f8fafc", 30, 200);

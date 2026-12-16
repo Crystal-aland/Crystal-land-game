@@ -275,21 +275,21 @@ export function PlayScreen({
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-end justify-between gap-2 sm:mb-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">The rift</p>
-          <h1 className="font-display text-2xl font-bold tracking-tight">Survive the waves</h1>
+          <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">Survive the waves</h1>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-medium tabular-nums sm:flex">
             <Trophy className="size-3" /> {formatGems(bestScore)}
           </span>
-          <BalanceList balances={balances} compact />
+          <BalanceList balances={balances} compact className="justify-end" />
         </div>
       </div>
 
       <div className="game-surface relative overflow-hidden rounded-2xl border border-cyan-300/15 shadow-[0_0_80px_-30px_rgba(34,211,238,0.5)]">
-        <div className="relative h-[calc(100dvh-15rem)] min-h-[460px] max-h-[820px] w-full">
+        <div className="relative h-[calc(100dvh-18.5rem)] min-h-[320px] max-h-[820px] w-full sm:h-[calc(100dvh-15.5rem)] sm:min-h-[420px] md:h-[calc(100dvh-13.5rem)] md:min-h-[480px]">
           <canvas
             ref={canvasRef}
             className="absolute inset-0 size-full touch-none select-none"
@@ -307,32 +307,32 @@ export function PlayScreen({
                 <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-cyan-300/80">
                   Arcade space shooter
                 </p>
-                <h2 className="mt-1 font-display text-4xl font-black tracking-tight text-glow">NEON RIFT</h2>
+                <h2 className="mt-1 font-display text-3xl font-black tracking-tight text-glow sm:text-4xl">NEON RIFT</h2>
 
                 <Button
                   onClick={startRun}
-                  className="mt-5 h-14 w-full max-w-xs rounded-xl bg-cyan-300 px-8 text-lg font-semibold text-[#031018] shadow-[0_0_40px_-8px_rgba(34,211,238,0.9)] hover:bg-cyan-200"
+                  className="mt-4 h-14 w-full max-w-xs rounded-xl bg-cyan-300 px-8 text-base font-semibold text-[#031018] shadow-[0_0_40px_-8px_rgba(34,211,238,0.9)] hover:bg-cyan-200 sm:text-lg"
                 >
                   <Play className="fill-current" /> Launch run
                 </Button>
                 <p className="mt-2 text-[11px] text-muted-foreground">
                   High score {formatGems(bestScore)}
                 </p>
-                <BalanceList balances={balances} compact className="mt-2 justify-center" />
+                <BalanceList balances={balances} compact className="mt-2 flex-wrap justify-center" />
 
-                <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-muted-foreground">
+                <p className="mx-auto mt-3 hidden max-w-sm text-sm leading-6 text-muted-foreground min-[380px]:block sm:mt-4">
                   Auto-fire is always on. Fly through gems, clear waves, and bank everything you collect
                   when the run ends.
                 </p>
 
-                <div className="mt-4 grid grid-cols-2 gap-2 text-left text-xs">
-                  <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
+                <div className="mt-3 grid grid-cols-2 gap-2 text-left text-xs sm:mt-4">
+                  <div className="rounded-lg border border-white/10 bg-white/[0.04] p-2.5 sm:p-3">
                     <p className="flex items-center gap-1.5 font-medium text-foreground">
                       <Keyboard className="size-3.5 text-cyan-300" /> Desktop
                     </p>
                     <p className="mt-1 text-muted-foreground">WASD / arrows to fly. P to pause.</p>
                   </div>
-                  <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
+                  <div className="rounded-lg border border-white/10 bg-white/[0.04] p-2.5 sm:p-3">
                     <p className="flex items-center gap-1.5 font-medium text-foreground">
                       <MousePointer2 className="size-3.5 text-cyan-300" /> Touch
                     </p>
@@ -557,16 +557,16 @@ export function PlayScreen({
         <span className="flex items-center gap-1">
           <MousePointer2 className="size-3" /> Drag to fly
         </span>
-        <span className="flex items-center gap-1">
+        <span className="hidden items-center gap-1 sm:flex">
           <Keyboard className="size-3" /> WASD / arrows
         </span>
         <span className="flex items-center gap-1">
           <Zap className="size-3" /> Auto-fire on
         </span>
-        <span className="flex items-center gap-1">
+        <span className="hidden items-center gap-1 sm:flex">
           <Pause className="size-3" /> P to pause
         </span>
-        <span className="flex items-center gap-1">
+        <span className="hidden items-center gap-1 sm:flex">
           <VolumeX className="size-3" /> M to mute
         </span>
       </div>
@@ -576,8 +576,10 @@ export function PlayScreen({
 
 function Overlay({ children }: { children: React.ReactNode }) {
   return (
-    <div className="absolute inset-0 z-20 grid place-items-center overflow-y-auto bg-[#040814]/80 p-4 backdrop-blur-[3px]">
-      <div className="panel w-full max-w-md rounded-2xl p-6">{children}</div>
+    <div className="absolute inset-0 z-20 overflow-y-auto overscroll-contain bg-[#040814]/80 p-3 backdrop-blur-[3px] sm:p-4">
+      <div className="flex min-h-full w-full">
+        <div className="panel m-auto w-full max-w-md rounded-2xl p-4 sm:p-6">{children}</div>
+      </div>
     </div>
   );
 }
@@ -605,21 +607,21 @@ function Hud({
   onMute: () => void;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-[#03060f]/85 via-[#03060f]/40 to-transparent p-3 sm:p-4">
-      <div className="flex items-start gap-2">
-        <div className="rounded-lg border border-white/10 bg-black/35 px-3 py-1.5 backdrop-blur-sm">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-cyan-200/70">Score</p>
-          <p className="font-display text-lg font-bold leading-tight tabular-nums">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-[#03060f]/85 via-[#03060f]/40 to-transparent p-2.5 sm:p-4">
+      <div className="flex items-start gap-1.5 sm:gap-2">
+        <div className="rounded-lg border border-white/10 bg-black/35 px-2 py-1 backdrop-blur-sm sm:px-3 sm:py-1.5">
+          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-cyan-200/70 sm:text-[9px]">Score</p>
+          <p className="font-display text-base font-bold leading-tight tabular-nums sm:text-lg">
             {formatGems(hud.score)}
           </p>
         </div>
-        <div className="rounded-lg border border-white/10 bg-black/35 px-3 py-1.5 backdrop-blur-sm">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-cyan-200/70">Wave</p>
-          <p className="font-display text-lg font-bold leading-tight tabular-nums">{hud.wave}</p>
+        <div className="rounded-lg border border-white/10 bg-black/35 px-2 py-1 backdrop-blur-sm sm:px-3 sm:py-1.5">
+          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-cyan-200/70 sm:text-[9px]">Wave</p>
+          <p className="font-display text-base font-bold leading-tight tabular-nums sm:text-lg">{hud.wave}</p>
         </div>
-        <div className="rounded-lg border border-white/10 bg-black/35 px-3 py-1.5 backdrop-blur-sm">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-cyan-200/70">Gems</p>
-          <p className="flex items-center gap-1 font-display text-lg font-bold leading-tight tabular-nums text-emerald-200">
+        <div className="rounded-lg border border-white/10 bg-black/35 px-2 py-1 backdrop-blur-sm sm:px-3 sm:py-1.5">
+          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-cyan-200/70 sm:text-[9px]">Gems</p>
+          <p className="flex items-center gap-1 font-display text-base font-bold leading-tight tabular-nums text-emerald-200 sm:text-lg">
             <GemGlyph className="size-3" /> {hud.gemsCollected}
           </p>
         </div>
@@ -629,7 +631,7 @@ function Hud({
             type="button"
             onClick={onMute}
             aria-label={muted ? "Unmute sound" : "Mute sound"}
-            className="grid size-9 place-items-center rounded-lg border border-white/10 bg-black/35 text-muted-foreground backdrop-blur-sm transition-colors hover:text-foreground"
+            className="grid size-10 place-items-center rounded-lg border border-white/10 bg-black/35 text-muted-foreground backdrop-blur-sm transition-colors hover:text-foreground sm:size-9"
           >
             {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
           </button>
@@ -637,14 +639,14 @@ function Hud({
             type="button"
             onClick={onPause}
             aria-label="Pause game"
-            className="grid size-9 place-items-center rounded-lg border border-white/10 bg-black/35 text-foreground backdrop-blur-sm transition-colors hover:bg-white/10"
+            className="grid size-10 place-items-center rounded-lg border border-white/10 bg-black/35 text-foreground backdrop-blur-sm transition-colors hover:bg-white/10 sm:size-9"
           >
             <Pause className="size-4" />
           </button>
         </div>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-3">
+      <div className="mt-1.5 flex flex-wrap items-center gap-2 sm:mt-2 sm:gap-3">
         <div className="flex items-center gap-1" aria-label={`${hud.lives} hull remaining`}>
           {Array.from({ length: hud.maxLives }, (_, index) => (
             <Heart

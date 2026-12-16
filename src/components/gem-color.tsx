@@ -82,12 +82,12 @@ export function BalanceChip({
       aria-label={`${formatGems(value)} ${label.toLowerCase()}`}
       title={label}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border font-semibold tabular-nums",
+        "inline-flex items-center gap-1 rounded-full border font-semibold tabular-nums sm:gap-1.5",
         GEM_CHIP[color],
-        compact ? "h-8 px-2 text-[11px]" : "h-10 px-3 text-sm",
+        compact ? "h-7 px-1.5 text-[10px] sm:h-8 sm:px-2 sm:text-[11px]" : "h-10 px-3 text-sm",
       )}
     >
-      <GemGlyph className={cn(compact ? "size-3" : "size-4", "shrink-0")} />
+      <GemGlyph className={cn(compact ? "size-2.5 sm:size-3" : "size-4", "shrink-0")} />
       {formatGems(value)}
     </span>
   );
@@ -103,7 +103,7 @@ export function BalanceList({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center gap-1.5", className)}>
+    <div className={cn("flex flex-wrap items-center gap-1 sm:gap-1.5", className)}>
       {GEM_COLORS.map((color) => (
         <BalanceChip key={color} color={color} value={balances[color]} compact={compact} />
       ))}

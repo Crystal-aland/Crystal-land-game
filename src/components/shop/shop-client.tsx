@@ -227,7 +227,7 @@ export function ShopClient({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Ship shop</p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Upgrade the rift runner</h1>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">Upgrade the rift runner</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             White, black and green gems each unlock different upgrades and ships.
           </p>
@@ -242,10 +242,10 @@ export function ShopClient({
 
       <Tabs defaultValue="upgrades" className="gap-5">
         <TabsList className="h-10 rounded-lg border border-white/10 bg-white/[0.03] p-1">
-          <TabsTrigger value="upgrades" className="rounded-md px-4 data-[state=active]:bg-cyan-400/15 data-[state=active]:text-cyan-100">
+          <TabsTrigger value="upgrades" className="rounded-md px-3 data-[state=active]:bg-cyan-400/15 data-[state=active]:text-cyan-100 sm:px-4">
             Upgrades
           </TabsTrigger>
-          <TabsTrigger value="ships" className="rounded-md px-4 data-[state=active]:bg-cyan-400/15 data-[state=active]:text-cyan-100">
+          <TabsTrigger value="ships" className="rounded-md px-3 data-[state=active]:bg-cyan-400/15 data-[state=active]:text-cyan-100 sm:px-4">
             Ships <span className="ml-1.5 text-xs text-muted-foreground">{ownedShips}/{ships.length}</span>
           </TabsTrigger>
         </TabsList>
@@ -264,7 +264,7 @@ export function ShopClient({
                 <div
                   key={upgrade.id}
                   className={cn(
-                    "panel panel-hover group relative flex flex-col overflow-hidden rounded-2xl p-5",
+                    "panel panel-hover group relative flex flex-col overflow-hidden rounded-2xl p-4 sm:p-5",
                     rarity.frame,
                   )}
                   style={{
@@ -452,7 +452,7 @@ function ShipShowcase({
         aria-hidden="true"
       />
 
-      <div className="relative flex items-center justify-between gap-2 px-5 pt-4">
+      <div className="relative flex items-center justify-between gap-2 px-4 pt-4 sm:px-5">
         <RarityBadge rarity={ship.rarity} />
         {ship.selected ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-cyan-300/35 bg-cyan-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-100">
@@ -469,7 +469,7 @@ function ShipShowcase({
         )}
       </div>
 
-      <div className="relative mt-1 flex h-44 items-center justify-center">
+      <div className="relative mt-1 flex h-40 items-center justify-center sm:h-44">
         <div
           className="absolute size-36 rounded-full border opacity-30"
           style={{ borderColor: ship.body }}
@@ -507,7 +507,7 @@ function ShipShowcase({
         />
       </div>
 
-      <div className="relative px-5">
+      <div className="relative px-4 sm:px-5">
         <h2
           className="font-display text-2xl font-bold tracking-wide"
           style={{
@@ -541,7 +541,7 @@ function ShipShowcase({
         </div>
       </div>
 
-      <div className="relative mt-auto p-5 pt-4">
+      <div className="relative mt-auto p-4 pt-4 sm:p-5 sm:pt-4">
         {ship.owned ? (
           <Button
             size="sm"

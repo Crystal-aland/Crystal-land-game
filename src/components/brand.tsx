@@ -41,17 +41,24 @@ export function RiftMark({ className }: { className?: string }) {
 export function BrandLink({
   href = "/",
   className,
+  markOnlyOnMobile = false,
 }: {
   href?: string;
   className?: string;
+  markOnlyOnMobile?: boolean;
 }) {
   return (
-    <Link href={href} className={cn("group flex items-center gap-2.5", className)}>
-      <span className="relative grid size-9 place-items-center rounded-xl border border-cyan-300/25 bg-cyan-400/5">
+    <Link href={href} className={cn("group flex shrink-0 items-center gap-2.5", className)}>
+      <span className="relative grid size-9 shrink-0 place-items-center rounded-xl border border-cyan-300/25 bg-cyan-400/5">
         <span className="absolute inset-0 rounded-xl bg-cyan-400/10 blur-md transition-opacity group-hover:opacity-100 opacity-60" />
         <RiftMark className="relative size-6" />
       </span>
-      <span className="font-display text-lg font-bold tracking-[0.18em] text-foreground">
+      <span
+        className={cn(
+          "font-display text-lg font-bold tracking-[0.18em] text-foreground",
+          markOnlyOnMobile && "hidden sm:inline",
+        )}
+      >
         NEON<span className="text-cyan-300">RIFT</span>
       </span>
     </Link>

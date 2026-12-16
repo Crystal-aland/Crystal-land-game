@@ -36,7 +36,7 @@ export default async function LeaderboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Ranks</p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Leaderboard</h1>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">Leaderboard</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Best score per pilot. One run is all it takes.
           </p>
@@ -44,14 +44,14 @@ export default async function LeaderboardPage() {
         <RefreshButton />
       </div>
 
-      <div className="panel flex flex-wrap items-center justify-between gap-4 rounded-2xl px-6 py-5">
+      <div className="panel flex flex-wrap items-center justify-between gap-4 rounded-2xl px-4 py-4 sm:px-6 sm:py-5">
         <div>
           <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Your best</p>
           <p className="mt-1 font-display text-2xl font-bold tabular-nums">
             {formatGems(profile.highScore)} <span className="text-sm font-medium text-muted-foreground">pts</span>
           </p>
         </div>
-        <div className="flex items-center gap-6">
+        <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-start sm:gap-6">
           <div>
             <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Global rank</p>
             <p className="mt-1 font-display text-2xl font-bold tabular-nums text-cyan-200">
@@ -67,7 +67,7 @@ export default async function LeaderboardPage() {
       </div>
 
       {entries.length === 0 ? (
-        <div className="panel rounded-2xl px-6 py-16 text-center">
+        <div className="panel rounded-2xl px-4 py-12 text-center sm:px-6 sm:py-16">
           <span className="mx-auto grid size-14 place-items-center rounded-full border border-cyan-300/20 bg-cyan-400/5 text-cyan-300">
             <Trophy className="size-6" />
           </span>
@@ -90,7 +90,7 @@ export default async function LeaderboardPage() {
                   <div
                     key={entry.userId}
                     className={cn(
-                      "panel relative overflow-hidden rounded-2xl border p-5",
+                      "panel relative overflow-hidden rounded-2xl border p-4 sm:p-5",
                       style.ring,
                       isMe && "ring-1 ring-cyan-300/40",
                     )}
@@ -106,7 +106,7 @@ export default async function LeaderboardPage() {
                         </span>
                       )}
                     </div>
-                    <p className="relative mt-4 truncate font-display text-lg font-semibold">{entry.name}</p>
+                    <p className="relative mt-3 truncate font-display text-lg font-semibold sm:mt-4">{entry.name}</p>
                     <p className="relative mt-1 font-display text-2xl font-bold tabular-nums text-foreground">
                       {formatGems(entry.score)} <span className="text-xs font-medium text-muted-foreground">pts</span>
                     </p>
@@ -119,10 +119,10 @@ export default async function LeaderboardPage() {
 
           {rest.length > 0 && (
             <div className="panel overflow-hidden rounded-2xl">
-              <div className="grid grid-cols-[3rem_1fr_auto_auto] items-center gap-4 border-b border-white/10 px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:grid-cols-[3rem_1fr_7rem_7rem]">
+              <div className="grid grid-cols-[2.25rem_1fr_auto] items-center gap-2 border-b border-white/10 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:grid-cols-[3rem_1fr_7rem_7rem] sm:gap-4 sm:px-5 sm:py-3">
                 <span>Rank</span>
                 <span>Pilot</span>
-                <span className="text-right">Wave</span>
+                <span className="hidden text-right sm:block">Wave</span>
                 <span className="text-right">Score</span>
               </div>
               <ul className="divide-y divide-white/[0.06]">
@@ -132,7 +132,7 @@ export default async function LeaderboardPage() {
                     <li
                       key={entry.userId}
                       className={cn(
-                        "grid grid-cols-[3rem_1fr_auto_auto] items-center gap-4 px-5 py-3 text-sm sm:grid-cols-[3rem_1fr_7rem_7rem]",
+                        "grid grid-cols-[2.25rem_1fr_auto] items-center gap-2 px-4 py-2.5 text-sm sm:grid-cols-[3rem_1fr_7rem_7rem] sm:gap-4 sm:px-5 sm:py-3",
                         isMe && "bg-cyan-400/[0.06]",
                       )}
                     >
@@ -141,7 +141,7 @@ export default async function LeaderboardPage() {
                         {entry.name}
                         {isMe && <span className="ml-2 text-[10px] uppercase tracking-wider text-cyan-300/80">you</span>}
                       </span>
-                      <span className="text-right tabular-nums text-muted-foreground">{entry.bestWave}</span>
+                      <span className="hidden text-right tabular-nums text-muted-foreground sm:block">{entry.bestWave}</span>
                       <span className="text-right font-semibold tabular-nums">{formatGems(entry.score)}</span>
                     </li>
                   );

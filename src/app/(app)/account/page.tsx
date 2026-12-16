@@ -31,14 +31,14 @@ export default async function AccountPage() {
     <div className="space-y-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Account</p>
-        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Pilot profile</h1>
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">Pilot profile</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Your identity, balance and gem activity.
         </p>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr]">
-        <div className="panel rounded-2xl p-6">
+        <div className="panel rounded-2xl p-4 sm:p-6">
           <div className="flex items-center gap-4">
             <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-cyan-300/25 to-violet-400/25 font-display text-lg font-bold text-cyan-100">
               {session.user.name
@@ -104,13 +104,13 @@ export default async function AccountPage() {
           </div>
         </div>
 
-        <div className="panel rounded-2xl p-6">
+        <div className="panel rounded-2xl p-4 sm:p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-semibold tracking-wide">Gem activity</h2>
             <span className="text-xs text-muted-foreground">Last {history.length}</span>
           </div>
           {history.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-dashed border-white/12 px-6 py-12 text-center">
+            <div className="mt-6 rounded-xl border border-dashed border-white/12 px-4 py-10 text-center sm:px-6 sm:py-12">
               <GemGlyph className="mx-auto size-6 text-muted-foreground" />
               <p className="mt-3 text-sm font-medium">No gem activity yet</p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -160,7 +160,7 @@ export default async function AccountPage() {
         </div>
       </div>
 
-      <section className="panel rounded-2xl p-6">
+      <section className="panel rounded-2xl p-4 sm:p-6">
         <InstallAppButton />
       </section>
     </div>
