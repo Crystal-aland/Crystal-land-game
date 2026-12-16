@@ -264,15 +264,32 @@ export default async function Home() {
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {SHIPS.map((ship) => (
-              <div key={ship.id} className="panel rounded-2xl p-4 text-center">
-                <div className="flex h-24 items-center justify-center">
+              <div
+                key={ship.id}
+                className="panel relative overflow-hidden rounded-2xl p-4 text-center"
+                style={{ boxShadow: `0 1px 0 rgba(255,255,255,0.05) inset, 0 26px 60px -36px ${ship.body}` }}
+              >
+                <div
+                  className="pointer-events-none absolute left-1/2 top-6 size-28 -translate-x-1/2 rounded-full opacity-25 blur-2xl"
+                  style={{ backgroundColor: ship.body }}
+                  aria-hidden="true"
+                />
+                <p className="relative text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  {ship.edition}
+                </p>
+                <div className="relative flex h-24 items-center justify-center">
                   <ShipGlyph ship={ship} className="h-20" />
                 </div>
-                <p className="font-display text-sm font-semibold" style={{ color: ship.accent }}>
+                <p
+                  className="relative font-display text-base font-bold tracking-wide"
+                  style={{ color: ship.accent, textShadow: `0 0 22px ${ship.body}80` }}
+                >
                   {ship.name}
                 </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {ship.cost === 0 ? "Starter ship" : `${formatGems(ship.cost)} gems`}
+                <p className="relative mt-1 text-xs text-muted-foreground">
+                  {ship.cost === 0
+                    ? "Starter ship"
+                    : `${formatGems(ship.cost)} ${ship.currency} gems`}
                 </p>
               </div>
             ))}

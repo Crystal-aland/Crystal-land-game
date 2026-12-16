@@ -6,12 +6,16 @@ export type UpgradeId =
   | "magnet"
   | "gemBoost";
 
+export type Rarity = "starter" | "rare" | "epic" | "legendary";
+
 export interface UpgradeDef {
   id: UpgradeId;
   name: string;
   icon: string;
   blurb: string;
   currency: GemColor;
+  rarity: Rarity;
+  edition: string;
   maxLevel: number;
   baseCost: number;
   costMultiplier: number;
@@ -24,6 +28,8 @@ export const UPGRADES: UpgradeDef[] = [
     icon: "heart-pulse",
     blurb: "Start every run with an extra hull.",
     currency: "white",
+    rarity: "rare",
+    edition: "Hull Series I",
     maxLevel: 3,
     baseCost: 150,
     costMultiplier: 1.9,
@@ -34,6 +40,8 @@ export const UPGRADES: UpgradeDef[] = [
     icon: "shield",
     blurb: "Absorb incoming hits with a shield charge.",
     currency: "black",
+    rarity: "rare",
+    edition: "Aegis Series",
     maxLevel: 3,
     baseCost: 100,
     costMultiplier: 1.9,
@@ -44,6 +52,8 @@ export const UPGRADES: UpgradeDef[] = [
     icon: "zap",
     blurb: "Fire your plasma cannon faster.",
     currency: "white",
+    rarity: "epic",
+    edition: "Overdrive Series",
     maxLevel: 5,
     baseCost: 120,
     costMultiplier: 1.75,
@@ -54,6 +64,8 @@ export const UPGRADES: UpgradeDef[] = [
     icon: "git-fork",
     blurb: "Add a projectile to every volley.",
     currency: "black",
+    rarity: "epic",
+    edition: "Twin-Core Series",
     maxLevel: 3,
     baseCost: 160,
     costMultiplier: 2,
@@ -64,6 +76,8 @@ export const UPGRADES: UpgradeDef[] = [
     icon: "magnet",
     blurb: "Pull nearby gems toward your ship.",
     currency: "white",
+    rarity: "rare",
+    edition: "Tractor Series",
     maxLevel: 3,
     baseCost: 200,
     costMultiplier: 1.9,
@@ -74,6 +88,8 @@ export const UPGRADES: UpgradeDef[] = [
     icon: "gem",
     blurb: "Earn +10% gems from every run.",
     currency: "green",
+    rarity: "legendary",
+    edition: "Resonance Series",
     maxLevel: 4,
     baseCost: 100,
     costMultiplier: 1.8,
@@ -115,6 +131,8 @@ export interface ShipDef {
   name: string;
   cost: number;
   currency: GemColor;
+  rarity: Rarity;
+  edition: string;
   body: string;
   accent: string;
   trail: string;
@@ -127,6 +145,8 @@ export const SHIPS: ShipDef[] = [
     name: "Interceptor",
     cost: 0,
     currency: "white",
+    rarity: "starter",
+    edition: "MK I",
     body: "#22d3ee",
     accent: "#a5f3fc",
     trail: "#0ea5e9",
@@ -137,6 +157,8 @@ export const SHIPS: ShipDef[] = [
     name: "Ember",
     cost: 800,
     currency: "white",
+    rarity: "rare",
+    edition: "Rare hull",
     body: "#fb7185",
     accent: "#fecdd3",
     trail: "#f97316",
@@ -147,6 +169,8 @@ export const SHIPS: ShipDef[] = [
     name: "Specter",
     cost: 500,
     currency: "black",
+    rarity: "epic",
+    edition: "Epic hull",
     body: "#a78bfa",
     accent: "#ddd6fe",
     trail: "#8b5cf6",
@@ -157,6 +181,8 @@ export const SHIPS: ShipDef[] = [
     name: "Solstice",
     cost: 600,
     currency: "green",
+    rarity: "legendary",
+    edition: "Legendary hull",
     body: "#fbbf24",
     accent: "#fef3c7",
     trail: "#f59e0b",
