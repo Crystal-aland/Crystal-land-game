@@ -1,0 +1,655 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  Crosshair,
+  Heart,
+  Keyboard,
+  Loader2,
+  MousePointer2,
+  Pause,
+  Play,
+  RotateCcw,
+  Shield,
+  ShoppingBag,
+  Sparkles,
+  Trophy,
+  Volume2,
+  VolumeX,
+  Zap,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { GemGlyph, ShipGlyph } from "@/components/brand";
+import {
+  reviveCost,
+  UPGRADES,
+  type ShipDef,
+} from "@/lib/game/config";
+import { formatGems } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { GameEngine, type GameMode, type HudState, type RunStats } from "./engine";
+import { SfxEngine } from "./audio";
+
+interface RunResult {
+  gemsEarned: number;
+  balance: number;
+  highScore: number;
+  isNewHighScore: boolean;
+  score: number;
+  wave: number;
+}
+
+const MAX_REVIVES = 2;
+
+export function PlayScreen({
+  upgrades,
+  ship,
+  initialGems,
+  initialHighScore,
+}: {
+  upgrades: Record<string, number>;
+  ship: ShipDef;
+  initialGems: number;
+  initialHighScore: number;
+}) {
+  const router = useRouter();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const engineRef = useRef<GameEngine | null>(null);
+  const modeRef = useRef<GameMode>("idle");
+  const togglePauseRef = useRef<() => void>(() => {});
+  const toggleMuteRef = useRef<() => void>(() => {});
+  const configRef = useRef({ upgrades, ship });
+  const [sfx] = useState(() => new SfxEngine());
+
+  const initialHud: HudState = {
+    score: 0,
+    wave: 1,
+    lives: 1 + (upgrades.hull ?? 0),
+    maxLives: 1 + (upgrades.hull ?? 0),
+    shield: upgrades.shield ?? 0,
+    maxShield: upgrades.shield ?? 0,
+    gemsCollected: 0,
+    combo: 0,
+    multiplier: 1,
+    bossHp: 0,
+    bossMaxHp: 0,
+  };
+
+  const [mode, setMode] = useState<GameMode>("idle");
+  const [hud, setHud] = useState<HudState>(initialHud);
+  const [stats, setStats] = useState<RunStats | null>(null);
+  const [result, setResult] = useState<RunResult | null>(null);
+  const [gems, setGems] = useState(initialGems);
+  const [bestScore, setBestScore] = useState(initialHighScore);
+  const [revives, setRevives] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [revivePending, setRevivePending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [muted, setMuted] = useState(false);
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem("neonrift:muted") === "1";
+    setMuted(stored);
+    sfx.setMuted(stored);
+  }, [sfx]);
+
+  const toggleMute = useCallback(() => {
+    setMuted((current) => {
+      const next = !current;
+      sfx.setMuted(next);
+      window.localStorage.setItem("neonrift:muted", next ? "1" : "0");
+      return next;
+    });
+  }, [sfx]);
+
+  const togglePause = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (modeRef.current === "playing") engine.pause();
+    else if (modeRef.current === "paused") engine.resume();
+  }, []);
+
+  togglePauseRef.current = togglePause;
+  toggleMuteRef.current = toggleMute;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const engine = new GameEngine(canvas, {
+      upgrades: configRef.current.upgrades,
+      ship: configRef.current.ship,
+      reducedMotion,
+      callbacks: {
+        onHud: setHud,
+        onDeath: (runStats) => {
+          setStats(runStats);
+          setError(null);
+        },
+        onSfx: (name) => sfx.play(name),
+        onPauseToggle: () => togglePauseRef.current(),
+        onMuteToggle: () => toggleMuteRef.current(),
+        onModeChange: (next) => {
+          modeRef.current = next;
+          setMode(next);
+        },
+      },
+    });
+    engineRef.current = engine;
+    return () => {
+      engine.destroy();
+      engineRef.current = null;
+    };
+  }, [sfx]);
+
+  useEffect(() => {
+    function onVisibilityChange() {
+      if (document.hidden && modeRef.current === "playing") {
+        engineRef.current?.pause();
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
+
+  function startRun() {
+    sfx.unlock();
+    setStats(null);
+    setResult(null);
+    setError(null);
+    setRevives(0);
+    setHud(initialHud);
+    engineRef.current?.start();
+  }
+
+  const submitRun = useCallback(
+    async (runStats: RunStats) => {
+      if (submitting) return;
+      setSubmitting(true);
+      setError(null);
+      setStats(runStats);
+      try {
+        const response = await fetch("/api/game/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(runStats),
+        });
+        const data = (await response.json()) as RunResult & { error?: string };
+        if (!response.ok) {
+          setError(data.error ?? "Could not bank this run. Try again.");
+          return;
+        }
+        setResult(data);
+        setGems(data.balance);
+        setBestScore(data.highScore);
+        engineRef.current?.stop();
+        toast.success(`Run banked: +${formatGems(data.gemsEarned)} gems.`);
+        router.refresh();
+        if (data.isNewHighScore && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const confetti = (await import("canvas-confetti")).default;
+          confetti({
+            particleCount: 90,
+            spread: 70,
+            origin: { y: 0.7 },
+            colors: ["#22d3ee", "#a78bfa", "#34d399", "#fbbf24"],
+          });
+        }
+      } catch {
+        setError("Network error while banking your run. Try again.");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [router, submitting],
+  );
+
+  function endRun() {
+    const engine = engineRef.current;
+    if (!engine) return;
+    void submitRun(engine.getStats());
+  }
+
+  async function handleRevive() {
+    if (revivePending) return;
+    setRevivePending(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/game/revive", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ revives }),
+      });
+      const data = (await response.json()) as { balance?: number; error?: string };
+      if (!response.ok || typeof data.balance !== "number") {
+        setError(data.error ?? "Could not revive. Try again.");
+        return;
+      }
+      setGems(data.balance);
+      setRevives((value) => value + 1);
+      setStats(null);
+      engineRef.current?.revive();
+      toast.success("Hull restored. Back in the fight.");
+      router.refresh();
+    } catch {
+      setError("Network error. Try again.");
+    } finally {
+      setRevivePending(false);
+    }
+  }
+
+  const showStart = !result && !submitting && mode === "idle" && !stats;
+  const showPaused = !result && !submitting && mode === "paused";
+  const showDead = !result && !submitting && mode === "dead";
+  const nextReviveCost = reviveCost(revives);
+  const canRevive = revives < MAX_REVIVES && gems >= nextReviveCost;
+
+  return (
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">The rift</p>
+          <h1 className="font-display text-2xl font-bold tracking-tight">Survive the waves</h1>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1 font-medium tabular-nums text-emerald-200">
+            <GemGlyph className="size-3" /> {formatGems(gems)}
+          </span>
+          <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-medium tabular-nums">
+            <Trophy className="size-3" /> {formatGems(bestScore)}
+          </span>
+        </div>
+      </div>
+
+      <div className="game-surface relative overflow-hidden rounded-2xl border border-cyan-300/15 shadow-[0_0_80px_-30px_rgba(34,211,238,0.5)]">
+        <div className="relative h-[calc(100dvh-15rem)] min-h-[460px] max-h-[820px] w-full">
+          <canvas
+            ref={canvasRef}
+            className="absolute inset-0 size-full touch-none select-none"
+            aria-label="Neon Rift play field"
+          />
+
+          {mode === "playing" && <Hud hud={hud} muted={muted} onPause={togglePause} onMute={toggleMute} />}
+
+          {showStart && (
+            <Overlay>
+              <div className="animate-rise max-w-md text-center">
+                <div className="mx-auto mb-5 w-fit animate-float">
+                  <ShipGlyph ship={ship} className="h-24" />
+                </div>
+                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-300/80">
+                  Arcade space shooter
+                </p>
+                <h2 className="mt-2 font-display text-4xl font-black tracking-tight text-glow">NEON RIFT</h2>
+                <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+                  Auto-fire is always on. Fly through gems, clear waves, and bank everything you collect
+                  when the run ends.
+                </p>
+
+                <div className="mt-5 grid grid-cols-2 gap-2 text-left text-xs">
+                  <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
+                    <p className="flex items-center gap-1.5 font-medium text-foreground">
+                      <Keyboard className="size-3.5 text-cyan-300" /> Desktop
+                    </p>
+                    <p className="mt-1 text-muted-foreground">WASD / arrows to fly. P to pause.</p>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
+                    <p className="flex items-center gap-1.5 font-medium text-foreground">
+                      <MousePointer2 className="size-3.5 text-cyan-300" /> Touch
+                    </p>
+                    <p className="mt-1 text-muted-foreground">Drag anywhere to steer the ship.</p>
+                  </div>
+                </div>
+
+                {Object.values(upgrades).some((level) => level > 0) && (
+                  <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+                    {UPGRADES.filter((upgrade) => (upgrades[upgrade.id] ?? 0) > 0).map((upgrade) => (
+                      <span
+                        key={upgrade.id}
+                        className="rounded-full border border-cyan-300/20 bg-cyan-400/10 px-2.5 py-0.5 text-[11px] font-medium text-cyan-100"
+                      >
+                        {upgrade.name} {upgrades[upgrade.id]}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <Button
+                  onClick={startRun}
+                  className="mt-6 h-12 rounded-xl bg-cyan-300 px-8 text-base font-semibold text-[#031018] shadow-[0_0_40px_-8px_rgba(34,211,238,0.9)] hover:bg-cyan-200"
+                >
+                  <Play className="fill-current" /> Launch run
+                </Button>
+                <p className="mt-3 text-[11px] text-muted-foreground">
+                  High score {formatGems(bestScore)} · {formatGems(gems)} gems ready
+                </p>
+              </div>
+            </Overlay>
+          )}
+
+          {submitting && (
+            <Overlay>
+              <div className="text-center">
+                <Loader2 className="mx-auto size-8 animate-spin text-cyan-300" />
+                <p className="mt-4 font-display text-lg font-semibold">Banking your run…</p>
+                <p className="mt-1 text-sm text-muted-foreground">Adding gems to your account.</p>
+              </div>
+            </Overlay>
+          )}
+
+          {showPaused && (
+            <Overlay>
+              <div className="animate-rise w-full max-w-xs text-center">
+                <span className="mx-auto grid size-12 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-400/5 text-cyan-300">
+                  <Pause className="size-5" />
+                </span>
+                <h2 className="mt-3 font-display text-2xl font-bold">Paused</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Score {formatGems(hud.score)} · Wave {hud.wave}
+                </p>
+                {error && <InlineError message={error} />}
+                <div className="mt-5 space-y-2">
+                  <Button
+                    onClick={() => engineRef.current?.resume()}
+                    className="h-11 w-full rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200"
+                  >
+                    <Play className="fill-current" /> Resume
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={endRun}
+                    disabled={submitting}
+                    className="h-11 w-full rounded-lg border-white/15 bg-white/[0.03]"
+                  >
+                    End run & bank gems
+                  </Button>
+                </div>
+              </div>
+            </Overlay>
+          )}
+
+          {showDead && stats && (
+            <Overlay>
+              <div className="animate-rise w-full max-w-sm text-center">
+                <span className="mx-auto grid size-14 place-items-center rounded-2xl border border-rose-400/25 bg-rose-500/10 text-rose-300">
+                  <Crosshair className="size-6" />
+                </span>
+                <h2 className="mt-3 font-display text-2xl font-bold">Ship destroyed</h2>
+                <p className="mt-1 text-sm text-muted-foreground">The rift claims another hull.</p>
+
+                <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-2">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Score</p>
+                    <p className="font-display text-sm font-semibold tabular-nums">{formatGems(stats.score)}</p>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-2">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Wave</p>
+                    <p className="font-display text-sm font-semibold tabular-nums">{stats.wave}</p>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-2">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Gems</p>
+                    <p className="font-display text-sm font-semibold tabular-nums text-emerald-200">
+                      {formatGems(stats.gemsCollected)}
+                    </p>
+                  </div>
+                </div>
+
+                {error && <InlineError message={error} />}
+
+                <div className="mt-5 space-y-2">
+                  {revives < MAX_REVIVES && (
+                    <Button
+                      onClick={() => void handleRevive()}
+                      disabled={!canRevive || revivePending}
+                      className={cn(
+                        "h-11 w-full rounded-lg",
+                        canRevive
+                          ? "bg-emerald-400 text-[#03140f] hover:bg-emerald-300"
+                          : "bg-white/10 text-muted-foreground",
+                      )}
+                    >
+                      {revivePending ? <Loader2 className="animate-spin" /> : <Shield />}
+                      {revivePending
+                        ? "Reviving…"
+                        : canRevive
+                          ? `Revive · ${formatGems(nextReviveCost)} gems`
+                          : `Need ${formatGems(Math.max(0, nextReviveCost - gems))} more gems`}
+                    </Button>
+                  )}
+                  <Button
+                    onClick={endRun}
+                    className="h-11 w-full rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200"
+                  >
+                    End run & bank gems
+                  </Button>
+                </div>
+                <p className="mt-3 text-[11px] text-muted-foreground">
+                  Gems are banked only when you end the run.
+                </p>
+              </div>
+            </Overlay>
+          )}
+
+          {result && (
+            <Overlay>
+              <div className="animate-rise w-full max-w-sm text-center">
+                <span
+                  className={cn(
+                    "mx-auto grid size-14 place-items-center rounded-2xl border",
+                    result.isNewHighScore
+                      ? "border-amber-300/30 bg-amber-300/10 text-amber-200"
+                      : "border-cyan-300/25 bg-cyan-400/10 text-cyan-200",
+                  )}
+                >
+                  {result.isNewHighScore ? <Trophy className="size-6" /> : <Sparkles className="size-6" />}
+                </span>
+                <h2 className="mt-3 font-display text-2xl font-bold">
+                  {result.isNewHighScore ? "New high score" : "Run banked"}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {result.isNewHighScore
+                    ? "That is the score to beat now."
+                    : `Your best is still ${formatGems(bestScore)} pts.`}
+                </p>
+
+                <div className="mt-4 rounded-xl border border-emerald-300/25 bg-emerald-400/10 px-4 py-4">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-emerald-200/80">Gems earned</p>
+                  <p className="font-display text-4xl font-bold tabular-nums text-emerald-200">
+                    +{formatGems(result.gemsEarned)}
+                  </p>
+                  <p className="mt-1 text-xs text-emerald-100/70">
+                    New balance {formatGems(result.balance)} gems
+                  </p>
+                </div>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-2">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Score</p>
+                    <p className="font-display text-sm font-semibold tabular-nums">{formatGems(result.score)}</p>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-2">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Wave</p>
+                    <p className="font-display text-sm font-semibold tabular-nums">{result.wave}</p>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-2">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Best</p>
+                    <p className="font-display text-sm font-semibold tabular-nums">{formatGems(bestScore)}</p>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    onClick={startRun}
+                    className="h-11 flex-1 rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200"
+                  >
+                    <RotateCcw /> Play again
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-11 flex-1 rounded-lg border-white/15 bg-white/[0.03]"
+                  >
+                    <Link href="/shop">
+                      <ShoppingBag /> Spend gems
+                    </Link>
+                  </Button>
+                </div>
+                <Link
+                  href="/leaderboard"
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-cyan-300 hover:text-cyan-200"
+                >
+                  View leaderboard <ArrowRight className="size-3" />
+                </Link>
+              </div>
+            </Overlay>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+        <span className="flex items-center gap-1">
+          <MousePointer2 className="size-3" /> Drag to fly
+        </span>
+        <span className="flex items-center gap-1">
+          <Keyboard className="size-3" /> WASD / arrows
+        </span>
+        <span className="flex items-center gap-1">
+          <Zap className="size-3" /> Auto-fire on
+        </span>
+        <span className="flex items-center gap-1">
+          <Pause className="size-3" /> P to pause
+        </span>
+        <span className="flex items-center gap-1">
+          <VolumeX className="size-3" /> M to mute
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Overlay({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="absolute inset-0 z-20 grid place-items-center overflow-y-auto bg-[#040814]/80 p-4 backdrop-blur-[3px]">
+      <div className="panel w-full max-w-md rounded-2xl p-6">{children}</div>
+    </div>
+  );
+}
+
+function InlineError({ message }: { message: string }) {
+  return (
+    <p
+      role="alert"
+      className="mt-3 rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+    >
+      {message}
+    </p>
+  );
+}
+
+function Hud({
+  hud,
+  muted,
+  onPause,
+  onMute,
+}: {
+  hud: HudState;
+  muted: boolean;
+  onPause: () => void;
+  onMute: () => void;
+}) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-[#03060f]/85 via-[#03060f]/40 to-transparent p-3 sm:p-4">
+      <div className="flex items-start gap-2">
+        <div className="rounded-lg border border-white/10 bg-black/35 px-3 py-1.5 backdrop-blur-sm">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-cyan-200/70">Score</p>
+          <p className="font-display text-lg font-bold leading-tight tabular-nums">
+            {formatGems(hud.score)}
+          </p>
+        </div>
+        <div className="rounded-lg border border-white/10 bg-black/35 px-3 py-1.5 backdrop-blur-sm">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-cyan-200/70">Wave</p>
+          <p className="font-display text-lg font-bold leading-tight tabular-nums">{hud.wave}</p>
+        </div>
+        <div className="rounded-lg border border-white/10 bg-black/35 px-3 py-1.5 backdrop-blur-sm">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-cyan-200/70">Gems</p>
+          <p className="flex items-center gap-1 font-display text-lg font-bold leading-tight tabular-nums text-emerald-200">
+            <GemGlyph className="size-3" /> {hud.gemsCollected}
+          </p>
+        </div>
+
+        <div className="pointer-events-auto ml-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onMute}
+            aria-label={muted ? "Unmute sound" : "Mute sound"}
+            className="grid size-9 place-items-center rounded-lg border border-white/10 bg-black/35 text-muted-foreground backdrop-blur-sm transition-colors hover:text-foreground"
+          >
+            {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={onPause}
+            aria-label="Pause game"
+            className="grid size-9 place-items-center rounded-lg border border-white/10 bg-black/35 text-foreground backdrop-blur-sm transition-colors hover:bg-white/10"
+          >
+            <Pause className="size-4" />
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1" aria-label={`${hud.lives} hull remaining`}>
+          {Array.from({ length: hud.maxLives }, (_, index) => (
+            <Heart
+              key={index}
+              className={cn(
+                "size-4",
+                index < hud.lives
+                  ? "fill-rose-400 text-rose-400 drop-shadow-[0_0_6px_rgba(251,113,133,0.8)]"
+                  : "text-white/20",
+              )}
+            />
+          ))}
+        </div>
+        {hud.maxShield > 0 && (
+          <div className="flex items-center gap-1" aria-label={`${hud.shield} shields remaining`}>
+            {Array.from({ length: hud.maxShield }, (_, index) => (
+              <Shield
+                key={index}
+                className={cn(
+                  "size-4",
+                  index < hud.shield
+                    ? "fill-cyan-400/30 text-cyan-300 drop-shadow-[0_0_6px_rgba(34,211,238,0.8)]"
+                    : "text-white/20",
+                )}
+              />
+            ))}
+          </div>
+        )}
+        {hud.combo >= 4 && (
+          <span className="flex items-center gap-1 rounded-full border border-violet-300/30 bg-violet-500/20 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-violet-100">
+            <Sparkles className="size-3" /> ×{hud.multiplier.toFixed(1)} · {hud.combo} combo
+          </span>
+        )}
+      </div>
+
+      {hud.bossHp > 0 && (
+        <div className="mt-2 max-w-sm">
+          <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-rose-200/90">
+            <span>Dreadnought</span>
+            <span className="tabular-nums">{Math.ceil((hud.bossHp / hud.bossMaxHp) * 100)}%</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full border border-rose-300/20 bg-black/50">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 transition-[width] duration-150"
+              style={{ width: `${Math.max(0, (hud.bossHp / hud.bossMaxHp) * 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

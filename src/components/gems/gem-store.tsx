@@ -1,0 +1,450 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Check,
+  Gem,
+  Loader2,
+  Lock,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { GemGlyph } from "@/components/brand";
+import { RefreshButton } from "@/components/refresh-button";
+import {
+  GEM_PACKS,
+  packBonus,
+  type GemPack,
+} from "@/lib/game/config";
+import { formatDate, formatGems, formatINR } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+interface RazorpayResponse {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on: (
+    event: string,
+    handler: (response: { error?: { description?: string } }) => void,
+  ) => void;
+}
+
+type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayInstance;
+
+let scriptPromise: Promise<void> | null = null;
+
+function loadRazorpay(): Promise<void> {
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("Checkout is unavailable here."));
+  }
+  if ((window as Window & { Razorpay?: RazorpayConstructor }).Razorpay) {
+    return Promise.resolve();
+  }
+  if (!scriptPromise) {
+    scriptPromise = new Promise<void>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => {
+        scriptPromise = null;
+        reject(new Error("Could not load checkout. Check your connection."));
+      };
+      document.body.appendChild(script);
+    });
+  }
+  return scriptPromise;
+}
+
+export interface PurchaseHistoryItem {
+  id: string;
+  productName: string;
+  gems: number;
+  amount: number;
+  currency: string;
+  status: string;
+  method: string | null;
+  paidAt: string | Date | null;
+  createdAt: string | Date;
+}
+
+export function GemStore({
+  initialBalance,
+  history,
+}: {
+  initialBalance: number;
+  history: PurchaseHistoryItem[];
+}) {
+  const router = useRouter();
+  const [balance, setBalance] = useState(initialBalance);
+  const [pendingPack, setPendingPack] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<{ packName: string; gems: number } | null>(null);
+
+  const busy = pendingPack !== null || confirming;
+
+  async function confirmPayment(
+    purchaseId: string,
+    pack: GemPack,
+    response: RazorpayResponse,
+  ) {
+    setConfirming(true);
+    setPendingPack(null);
+    try {
+      const res = await fetch("/api/payments/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          purchaseId,
+          razorpay_payment_id: response.razorpay_payment_id,
+          razorpay_order_id: response.razorpay_order_id,
+        }),
+      });
+      const data = (await res.json()) as {
+        balance?: number;
+        gems?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        setError(
+          data.error ??
+            "We could not confirm the payment yet. If you were charged, the gems will arrive automatically.",
+        );
+        return;
+      }
+      if (typeof data.balance === "number") setBalance(data.balance);
+      setSuccess({ packName: pack.name, gems: data.gems ?? pack.gems });
+      toast.success(`${data.gems ?? pack.gems} gems added to your account.`);
+      router.refresh();
+    } catch {
+      setError(
+        "Payment sent, but confirmation failed. If you were charged, refresh in a minute — gems arrive automatically.",
+      );
+    } finally {
+      setConfirming(false);
+    }
+  }
+
+  async function buyPack(pack: GemPack) {
+    if (busy) return;
+    setError(null);
+    setSuccess(null);
+    setPendingPack(pack.id);
+
+    try {
+      await loadRazorpay();
+      const res = await fetch("/api/payments/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: pack.id }),
+      });
+      const data = (await res.json()) as {
+        purchaseId?: string;
+        orderId?: string;
+        amount?: number;
+        currency?: string;
+        keyId?: string;
+        packName?: string;
+        gems?: number;
+        prefill?: { name: string; email: string };
+        error?: string;
+      };
+
+      if (!res.ok || !data.purchaseId || !data.orderId || !data.keyId) {
+        setError(data.error ?? "Could not start checkout. Try again in a moment.");
+        setPendingPack(null);
+        return;
+      }
+
+      const RazorpayCtor = (window as Window & { Razorpay?: RazorpayConstructor }).Razorpay;
+      if (!RazorpayCtor) {
+        setError("Checkout did not load. Disable any script blocker and try again.");
+        setPendingPack(null);
+        return;
+      }
+
+      const razorpay = new RazorpayCtor({
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: "Neon Rift",
+        description: `${data.gems} gems — ${data.packName}`,
+        order_id: data.orderId,
+        prefill: data.prefill,
+        theme: { color: "#22d3ee" },
+        handler: (response: RazorpayResponse) => {
+          void confirmPayment(data.purchaseId as string, pack, response);
+        },
+        modal: {
+          ondismiss: () => {
+            setPendingPack(null);
+            setConfirming(false);
+          },
+        },
+      });
+
+      razorpay.on("payment.failed", (response) => {
+        setError(response.error?.description ?? "Payment failed. No gems were added.");
+        setPendingPack(null);
+        setConfirming(false);
+      });
+
+      razorpay.open();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not open checkout. Try again.");
+      setPendingPack(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300/80">Gem store</p>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Fuel the next upgrade</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Buy gems with Razorpay. Every pack is a one-time purchase you can buy again.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="flex h-10 items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-400/10 px-4 text-sm font-semibold text-emerald-200">
+            <GemGlyph className="size-4" />
+            <span className="tabular-nums">{formatGems(balance)}</span>
+          </span>
+          <Button asChild variant="outline" className="rounded-lg border-white/15 bg-white/[0.03]">
+            <Link href="/shop">
+              <Sparkles /> Spend gems
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {success && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-300/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-100"
+        >
+          <span className="grid size-8 place-items-center rounded-full bg-emerald-400/20">
+            <Check className="size-4" />
+          </span>
+          <span>
+            {formatGems(success.gems)} gems added from {success.packName}. New balance:{" "}
+            <strong className="tabular-nums">{formatGems(balance)}</strong>.
+          </span>
+          <Link href="/shop" className="ml-auto text-xs font-medium text-emerald-200 underline-offset-4 hover:underline">
+            Spend them
+          </Link>
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100"
+        >
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          <p className="flex-1">{error}</p>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="-mr-1 rounded-md px-2 py-0.5 text-xs text-rose-200/80 hover:bg-rose-400/10"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {GEM_PACKS.map((pack) => {
+          const bonus = packBonus(pack);
+          const highlighted = pack.badge === "Popular" || pack.badge === "Best value";
+          const isPending = pendingPack === pack.id;
+          return (
+            <div
+              key={pack.id}
+              className={cn(
+                "panel panel-hover relative flex flex-col overflow-hidden rounded-2xl p-5",
+                highlighted && "border-cyan-300/30",
+              )}
+            >
+              {pack.badge && (
+                <span
+                  className={cn(
+                    "absolute right-3 top-3 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                    pack.badge === "Best value"
+                      ? "border-amber-300/30 bg-amber-300/10 text-amber-200"
+                      : "border-cyan-300/30 bg-cyan-400/10 text-cyan-200",
+                  )}
+                >
+                  {pack.badge}
+                </span>
+              )}
+              <div className="flex items-center gap-3">
+                <span className="grid size-12 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300 shadow-[0_0_30px_-10px_rgba(52,211,153,0.8)]">
+                  <GemGlyph className="size-6" />
+                </span>
+                <div>
+                  <h2 className="font-display text-sm font-semibold tracking-wide">{pack.name}</h2>
+                  <p className="text-xs text-muted-foreground">{pack.tagline}</p>
+                </div>
+              </div>
+
+              <div className="mt-5 flex items-end gap-2">
+                <span className="font-display text-3xl font-bold tabular-nums text-emerald-200">
+                  {formatGems(pack.gems)}
+                </span>
+                <span className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  gems
+                </span>
+                {bonus > 0 && (
+                  <span className="mb-1 ml-auto rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                    +{bonus}%
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
+                <div>
+                  <p className="font-display text-lg font-semibold tabular-nums">{formatINR(pack.amountPaise)}</p>
+                  <p className="text-[11px] text-muted-foreground">one-time purchase</p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void buyPack(pack)}
+                  className={cn(
+                    "h-9 rounded-lg",
+                    highlighted
+                      ? "bg-cyan-300 text-[#031018] hover:bg-cyan-200"
+                      : "bg-white/10 text-foreground hover:bg-white/15",
+                  )}
+                >
+                  {isPending ? (
+                    <>
+                      <Loader2 className="animate-spin" />
+                      {confirming ? "Confirming…" : "Opening…"}
+                    </>
+                  ) : (
+                    <>
+                      <Gem className="size-3.5" /> Buy
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {confirming && (
+        <p className="flex items-center justify-center gap-2 text-sm text-cyan-200" role="status">
+          <Loader2 className="animate-spin" /> Confirming your payment…
+        </p>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <section id="history" className="panel rounded-2xl p-6">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-base font-semibold tracking-wide">Purchase history</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Payments confirmed for this account.</p>
+            </div>
+            <RefreshButton label="Refresh" />
+          </div>
+
+          {history.length === 0 ? (
+            <div className="mt-6 rounded-xl border border-dashed border-white/12 px-6 py-10 text-center">
+              <GemGlyph className="mx-auto size-6 text-muted-foreground" />
+              <p className="mt-3 text-sm font-medium">No purchases yet</p>
+              <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">
+                You can earn every upgrade by playing. Buy a pack when you want to skip ahead.
+              </p>
+            </div>
+          ) : (
+            <ul className="mt-3 divide-y divide-white/[0.06]">
+              {history.map((item) => {
+                const paid = item.status === "paid";
+                const pending = item.status === "created";
+                return (
+                  <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-emerald-300/15 bg-emerald-400/5 text-emerald-300">
+                      <GemGlyph className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{item.productName}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDate(item.paidAt ?? item.createdAt)}
+                        {item.method ? ` · ${item.method}` : ""}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-semibold tabular-nums">{formatINR(item.amount)}</p>
+                      <p className="text-xs tabular-nums text-emerald-200/80">+{formatGems(item.gems)}</p>
+                    </div>
+                    <span
+                      className={cn(
+                        "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                        paid
+                          ? "border-emerald-300/30 bg-emerald-400/10 text-emerald-200"
+                          : pending
+                            ? "border-amber-300/30 bg-amber-300/10 text-amber-200"
+                            : "border-white/15 bg-white/[0.04] text-muted-foreground",
+                      )}
+                    >
+                      {paid ? "Paid" : pending ? "Pending" : item.status}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <aside className="space-y-4">
+          <div className="panel rounded-2xl p-6">
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold tracking-wide">
+              <ShieldCheck className="size-4 text-cyan-300" /> Secure checkout
+            </h2>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li className="flex gap-2.5">
+                <Lock className="mt-0.5 size-4 shrink-0 text-cyan-300/80" />
+                Payments are handled by Razorpay. Card details never touch Neon Rift.
+              </li>
+              <li className="flex gap-2.5">
+                <Check className="mt-0.5 size-4 shrink-0 text-emerald-300/80" />
+                Gems are added only after the payment is captured and verified.
+              </li>
+              <li className="flex gap-2.5">
+                <RefreshCw className="mt-0.5 size-4 shrink-0 text-violet-300/80" />
+                If checkout closes after paying, the webhook still delivers your gems.
+              </li>
+            </ul>
+          </div>
+          <div className="panel rounded-2xl p-6">
+            <h2 className="font-display text-base font-semibold tracking-wide">What gems buy</h2>
+            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+              <li>Permanent hull, shield and firepower upgrades</li>
+              <li>Four cosmetic ships with distinct trails</li>
+              <li>In-run revives when a run is going well</li>
+            </ul>
+            <Button asChild variant="outline" className="mt-4 w-full rounded-lg border-white/15 bg-white/[0.03]">
+              <Link href="/shop">Open ship shop</Link>
+            </Button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

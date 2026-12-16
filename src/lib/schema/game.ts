@@ -1,0 +1,99 @@
+import {
+  bigint,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { user } from "./auth-schema";
+
+export const profiles = pgTable("profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  gems: integer("gems").notNull().default(0),
+  totalGemsEarned: integer("total_gems_earned").notNull().default(0),
+  highScore: integer("high_score").notNull().default(0),
+  gamesPlayed: integer("games_played").notNull().default(0),
+  selectedShip: text("selected_ship").notNull().default("interceptor"),
+  ownedShips: jsonb("owned_ships")
+    .$type<string[]>()
+    .notNull()
+    .default(["interceptor"]),
+  upgrades: jsonb("upgrades")
+    .$type<Record<string, number>>()
+    .notNull()
+    .default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const gameRuns = pgTable(
+  "game_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    score: integer("score").notNull().default(0),
+    wave: integer("wave").notNull().default(1),
+    gemsEarned: integer("gems_earned").notNull().default(0),
+    durationMs: integer("duration_ms").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("game_runs_score_idx").on(table.score),
+    index("game_runs_user_idx").on(table.userId),
+  ],
+);
+
+export const gemTransactions = pgTable(
+  "gem_transactions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    delta: integer("delta").notNull(),
+    reason: text("reason").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    reference: text("reference"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("gem_transactions_user_idx").on(table.userId)],
+);
+
+export const purchases = pgTable(
+  "purchases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    buyerEmail: text("buyer_email"),
+    buyerPhone: text("buyer_phone"),
+    type: text("type").notNull().default("one_time"),
+    productId: text("product_id").notNull(),
+    productName: text("product_name").notNull(),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    currency: text("currency").notNull().default("INR"),
+    gems: integer("gems").notNull().default(0),
+    status: text("status").notNull().default("created"),
+    provider: text("provider").notNull().default("razorpay"),
+    providerRef: text("provider_ref").unique(),
+    providerPaymentId: text("provider_payment_id"),
+    method: text("method"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("purchases_user_idx").on(table.userId),
+    index("purchases_ref_idx").on(table.providerRef),
+  ],
+);
+
+export type Profile = typeof profiles.$inferSelect;
+export type Purchase = typeof purchases.$inferSelect;
+export type GameRun = typeof gameRuns.$inferSelect;

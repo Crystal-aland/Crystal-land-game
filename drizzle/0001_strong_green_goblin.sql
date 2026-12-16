@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "owned_ships" jsonb DEFAULT '["interceptor"]'::jsonb NOT NULL;

@@ -1,0 +1,88 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import { fulfillPurchase, getPurchaseByProviderRef } from "@/lib/payments";
+
+export const runtime = "nodejs";
+
+interface RazorpayWebhookPayment {
+  id: string;
+  order_id?: string;
+  amount?: number;
+  currency?: string;
+  status?: string;
+  method?: string;
+}
+
+interface RazorpayWebhookBody {
+  event?: string;
+  payload?: {
+    payment?: { entity?: RazorpayWebhookPayment };
+    order?: { entity?: { id?: string; amount?: number; currency?: string } };
+  };
+}
+
+function verifySignature(raw: string, signature: string | null, secret: string): boolean {
+  if (!signature) return false;
+  const expected = crypto.createHmac("sha256", secret).update(raw).digest("hex");
+  const expectedBuffer = Buffer.from(expected);
+  const receivedBuffer = Buffer.from(signature);
+  if (expectedBuffer.length !== receivedBuffer.length) return false;
+  return crypto.timingSafeEqual(expectedBuffer, receivedBuffer);
+}
+
+export async function POST(request: Request) {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  if (!secret) {
+    console.error("[razorpay webhook] RAZORPAY_WEBHOOK_SECRET is not set");
+    return NextResponse.json({ error: "Webhook not configured." }, { status: 500 });
+  }
+
+  const raw = await request.text();
+  const signature = request.headers.get("x-razorpay-signature");
+  if (!verifySignature(raw, signature, secret)) {
+    return NextResponse.json({ error: "Invalid signature." }, { status: 400 });
+  }
+
+  let body: RazorpayWebhookBody;
+  try {
+    body = JSON.parse(raw) as RazorpayWebhookBody;
+  } catch {
+    return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
+  }
+
+  try {
+    if (body.event === "payment.captured" || body.event === "order.paid") {
+      const payment = body.payload?.payment?.entity;
+      const orderId = payment?.order_id ?? body.payload?.order?.entity?.id;
+      if (!payment || !orderId) {
+        return NextResponse.json({ ok: true });
+      }
+
+      const purchase = await getPurchaseByProviderRef(orderId);
+      if (!purchase || purchase.status === "paid") {
+        return NextResponse.json({ ok: true });
+      }
+      if (!purchase.userId) {
+        return NextResponse.json({ ok: true });
+      }
+      if (
+        payment.amount !== purchase.amount ||
+        (payment.currency && payment.currency !== purchase.currency) ||
+        (payment.status && payment.status !== "captured")
+      ) {
+        console.error("[razorpay webhook] amount/status mismatch", purchase.id, payment.status);
+        return NextResponse.json({ ok: true });
+      }
+
+      await fulfillPurchase(purchase.id, { paymentId: payment.id, method: payment.method });
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error(
+      "[razorpay webhook] processing failed",
+      error instanceof Error ? error.message : error,
+    );
+    return NextResponse.json({ error: "Processing failed." }, { status: 500 });
+  }
+}

@@ -1,0 +1,24 @@
+import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { getSession } from "@/lib/session";
+import { AuthScreen } from "@/components/auth/auth-screen";
+
+export const metadata: Metadata = {
+  title: "Create account — Neon Rift",
+};
+
+function safeRedirect(value: string | undefined): string {
+  if (value && value.startsWith("/") && !value.startsWith("//")) return value;
+  return "/hangar";
+}
+
+export default async function SignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ redirectTo?: string }>;
+}) {
+  const session = await getSession();
+  if (session) redirect("/hangar");
+  const params = await searchParams;
+  return <AuthScreen mode="sign-up" redirectTo={safeRedirect(params.redirectTo)} />;
+}
