@@ -9,7 +9,7 @@ const serverUrl = (process.env.CAPACITOR_SERVER_URL || previewUrl).trim().replac
 
 if (!serverUrl) {
   console.error(
-    "CAPACITOR_SERVER_URL is not set. Pass the deployed HTTPS URL of the Neon Rift app, e.g.\n" +
+    "CAPACITOR_SERVER_URL is not set. Pass the deployed HTTPS URL of the Crystal Land app, e.g.\n" +
       "  CAPACITOR_SERVER_URL=https://your-domain.com bun run android:build",
   );
   process.exit(1);

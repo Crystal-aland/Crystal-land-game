@@ -10,9 +10,10 @@ A free, browser-based arcade space shooter with a real three-gem economy. Fly yo
 
 1. Open **http://localhost:4000** (or your deployed App URL).
 2. Click **Play free** and create a pilot account (email + password) — or sign in if you already have one.
-3. On the play screen, press **Launch run**.
-4. Fly through gems, clear waves, and press **End run & bank gems** (or die) to bank what you collected.
-5. Spend gems in the **Ship shop** (`/shop`), check [leaderboard](/leaderboard), or buy gem packs in the **Gem store** (`/gems`).
+3. Signed-in players land straight on the **Play** tab. Switch between **Play**, **Shop**, **Ranks** and **Gems** with the bottom tabs.
+4. On the play screen, press **Launch run**.
+5. Fly through gems, clear waves, and press **End run & bank gems** (or die) to bank what you collected.
+6. Spend gems in the **Ship shop** (`/shop`), check the [leaderboard](/leaderboard), or buy gem packs in the **Gem store** (`/gems`).
 
 ### Controls
 
@@ -67,7 +68,7 @@ Useful scripts:
 bun run typecheck        # TypeScript check
 bun run android:sync     # sync Capacitor shell with android/
 bun run android:build    # build signed APK -> dist/crystal-land-android.apk
-bun run android:release v1.0.0   # upload APK to GitHub Releases (needs GH_TOKEN + GH_REPO)
+bun run android:release v1.0.4   # upload APK to GitHub Releases (needs GH_TOKEN + GH_REPO)
 ```
 
 Key env vars (see `.env`): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `NEXT_PUBLIC_TELEGRAM_USERNAME` / `NEXT_PUBLIC_TELEGRAM_URL`, `CAPACITOR_SERVER_URL`.
