@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import {
   ArrowRight,
@@ -70,6 +71,7 @@ const LOOP = [
 
 export default async function Home() {
   const session = await getSession();
+  if (session) redirect("/play");
   const signedIn = Boolean(session);
   const playHref = signedIn ? "/play?start=1" : "/auth/sign-up?redirectTo=%2Fplay%3Fstart%3D1";
   const storeHref = signedIn ? "/gems" : "/auth/sign-up?redirectTo=%2Fgems";

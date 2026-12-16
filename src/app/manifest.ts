@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Crystal Land",
     description:
       "Fly, shoot and collect gems in Crystal Land. Earn gems every run, upgrade your ship, and climb the global leaderboard.",
-    start_url: "/",
+    start_url: "/play",
     scope: "/",
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],

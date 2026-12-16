@@ -45,7 +45,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#070a15]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#12041f]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-4">
         {LINKS.map((link) => {
@@ -57,7 +57,7 @@ export function MobileNav() {
               href={link.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+                "flex min-h-[4rem] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
                 active ? "text-fuchsia-300" : "text-muted-foreground hover:text-foreground",
               )}
             >

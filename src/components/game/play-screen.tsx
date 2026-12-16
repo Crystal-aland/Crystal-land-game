@@ -325,7 +325,7 @@ export function PlayScreen({
       </div>
 
       <div className="game-surface relative overflow-hidden rounded-2xl border border-fuchsia-300/15 shadow-[0_0_80px_-30px_rgba(255,70,210,0.5)]">
-        <div className="relative h-[calc(100dvh-18.5rem)] min-h-[320px] max-h-[820px] w-full sm:h-[calc(100dvh-15.5rem)] sm:min-h-[420px] md:h-[calc(100dvh-13.5rem)] md:min-h-[480px]">
+        <div className="relative h-[calc(100dvh-18rem)] min-h-[300px] max-h-[820px] w-full sm:h-[calc(100dvh-17rem)] sm:min-h-[380px] md:h-[calc(100dvh-15rem)] md:min-h-[420px]">
           <canvas
             ref={canvasRef}
             className="absolute inset-0 size-full touch-none select-none"
