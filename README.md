@@ -1,5 +1,9 @@
 # Crystal Land
 
+[![Download Android APK](https://img.shields.io/badge/Download-Android%20APK-ff46d2?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Crystal-aland/Crystal-land-game/releases/latest/download/crystal-land-android.apk)
+
+**Play now:** http://localhost:4000 (local dev) · [GitHub Releases](https://github.com/Crystal-aland/Crystal-land-game/releases/latest) · [All releases](https://github.com/Crystal-aland/Crystal-land-game/releases)
+
 A free, browser-based arcade space shooter with a real three-gem economy. Fly your ship, survive the waves, collect gems mid-run, and bank them to buy permanent upgrades and new ships. Now with a fully psychedelic neon theme.
 
 ## Play in your browser
