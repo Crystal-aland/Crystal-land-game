@@ -6,6 +6,7 @@ import { GemGlyph } from "@/components/brand";
 import { BalanceCard, GEM_TEXT, GemAmount } from "@/components/gem-color";
 import { AccountSettings } from "@/components/account/account-settings";
 import { InstallAppButton } from "@/components/install-app-button";
+import { ContactButton } from "@/components/contact-button";
 import { getSession } from "@/lib/session";
 import { ensureProfile, getGemHistory, normalizeGemColor } from "@/lib/game/economy";
 import { formatDate, formatGems, formatRelative } from "@/lib/format";
@@ -97,6 +98,7 @@ export default async function AccountPage() {
                 Purchase history <ArrowUpRight />
               </Link>
             </Button>
+            <ContactButton size="sm" className="rounded-lg" />
           </div>
 
           <div className="mt-8 border-t border-white/10 pt-6">

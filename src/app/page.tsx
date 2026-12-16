@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { BrandLink, GemGlyph, ShipGlyph } from "@/components/brand";
 import { PublicHeader } from "@/components/public-header";
+import { ContactButton } from "@/components/contact-button";
 import { getSession } from "@/lib/session";
 import {
   GEM_COLORS,
@@ -384,6 +385,7 @@ export default async function Home() {
                     {signedIn ? "View leaderboard" : "Sign in"}
                   </Link>
                 </Button>
+                <ContactButton className="h-11 rounded-lg" />
               </div>
             </div>
           </div>
@@ -396,9 +398,15 @@ export default async function Home() {
           <p className="text-xs text-muted-foreground">
             A neon arcade shooter with a gem economy. Payments secured by Razorpay.
           </p>
-          <div className="flex gap-4 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground">
             <Link href="/auth/sign-in" className="hover:text-foreground">Sign in</Link>
             <Link href="/auth/sign-up" className="hover:text-foreground">Create account</Link>
+            <ContactButton
+              label="Contact us"
+              variant="ghost"
+              size="sm"
+              className="h-auto gap-1.5 px-0 py-0 text-xs text-muted-foreground"
+            />
           </div>
         </div>
       </footer>

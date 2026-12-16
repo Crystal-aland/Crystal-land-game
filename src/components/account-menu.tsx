@@ -7,6 +7,7 @@ import {
   Gamepad2,
   Gem,
   LogOut,
+  Send,
   Settings,
   ShoppingBag,
   Trophy,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { TELEGRAM_URL } from "@/lib/contact";
 import { initials } from "@/lib/session-display";
 import { Button } from "@/components/ui/button";
 import {
@@ -116,6 +118,11 @@ export function AccountMenu({
             <Link href="/account#security">
               <Settings /> Security
             </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">
+              <Send /> Contact us on Telegram
+            </a>
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
