@@ -8,9 +8,14 @@ export const metadata: Metadata = {
   title: "Play — Neon Rift",
 };
 
-export default async function PlayPage() {
+export default async function PlayPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ start?: string }>;
+}) {
   const session = await getSession();
   if (!session) return null;
+  const params = await searchParams;
   const profile = await ensureProfile(session.user.id);
   const ship = SHIP_BY_ID[profile.selectedShip as keyof typeof SHIP_BY_ID] ?? SHIP_BY_ID.interceptor;
 
@@ -20,6 +25,7 @@ export default async function PlayPage() {
       ship={ship}
       initialGems={profile.gems}
       initialHighScore={profile.highScore}
+      autoStart={params.start === "1"}
     />
   );
 }

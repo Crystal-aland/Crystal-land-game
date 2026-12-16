@@ -70,7 +70,7 @@ const LOOP = [
 export default async function Home() {
   const session = await getSession();
   const signedIn = Boolean(session);
-  const playHref = signedIn ? "/hangar" : "/auth/sign-up";
+  const playHref = signedIn ? "/play?start=1" : "/auth/sign-up?redirectTo=%2Fplay%3Fstart%3D1";
   const storeHref = signedIn ? "/gems" : "/auth/sign-up?redirectTo=%2Fgems";
 
   return (
@@ -108,7 +108,7 @@ export default async function Home() {
                   className="h-12 rounded-xl bg-cyan-300 px-6 text-base font-semibold text-[#031018] shadow-[0_0_40px_-10px_rgba(34,211,238,0.9)] hover:bg-cyan-200"
                 >
                   <Link href={playHref}>
-                    <Play className="fill-current" /> {signedIn ? "Enter hangar" : "Play free"}
+                    <Play className="fill-current" /> {signedIn ? "Play now" : "Play free"}
                   </Link>
                 </Button>
                 <Button
@@ -117,17 +117,17 @@ export default async function Home() {
                   className="h-12 rounded-xl border-white/15 bg-white/[0.03] px-5 text-base"
                 >
                   <a href="#packs">
-                    See gem packs <ArrowRight />
+                    Gem packs <ArrowRight />
                   </a>
                 </Button>
               </div>
 
               <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <GemGlyph className="size-3.5 text-emerald-300" /> Earn gems by playing
+                  <GemGlyph className="size-3.5 text-emerald-300" /> Play first · earn gems every run
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Shield className="size-3.5 text-cyan-300" /> No loot boxes
+                  <Shield className="size-3.5 text-cyan-300" /> Buying is optional
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Trophy className="size-3.5 text-amber-300" /> Global leaderboard

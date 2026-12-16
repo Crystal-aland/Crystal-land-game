@@ -50,15 +50,18 @@ export function PlayScreen({
   ship,
   initialGems,
   initialHighScore,
+  autoStart = false,
 }: {
   upgrades: Record<string, number>;
   ship: ShipDef;
   initialGems: number;
   initialHighScore: number;
+  autoStart?: boolean;
 }) {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<GameEngine | null>(null);
+  const autoStartRef = useRef(autoStart);
   const modeRef = useRef<GameMode>("idle");
   const togglePauseRef = useRef<() => void>(() => {});
   const toggleMuteRef = useRef<() => void>(() => {});
@@ -140,7 +143,20 @@ export function PlayScreen({
       },
     });
     engineRef.current = engine;
+    let autoStartTimer: number | null = null;
+    if (autoStartRef.current) {
+      autoStartTimer = window.setTimeout(() => {
+        if (!autoStartRef.current) return;
+        autoStartRef.current = false;
+        setStats(null);
+        setResult(null);
+        setError(null);
+        setRevives(0);
+        engine.start();
+      }, 300);
+    }
     return () => {
+      if (autoStartTimer !== null) window.clearTimeout(autoStartTimer);
       engine.destroy();
       engineRef.current = null;
     };
@@ -277,19 +293,30 @@ export function PlayScreen({
           {showStart && (
             <Overlay>
               <div className="animate-rise max-w-md text-center">
-                <div className="mx-auto mb-5 w-fit animate-float">
-                  <ShipGlyph ship={ship} className="h-24" />
+                <div className="mx-auto -mt-2 w-fit animate-float">
+                  <ShipGlyph ship={ship} className="h-16" />
                 </div>
-                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-300/80">
+                <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-cyan-300/80">
                   Arcade space shooter
                 </p>
-                <h2 className="mt-2 font-display text-4xl font-black tracking-tight text-glow">NEON RIFT</h2>
-                <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+                <h2 className="mt-1 font-display text-4xl font-black tracking-tight text-glow">NEON RIFT</h2>
+
+                <Button
+                  onClick={startRun}
+                  className="mt-5 h-14 w-full max-w-xs rounded-xl bg-cyan-300 px-8 text-lg font-semibold text-[#031018] shadow-[0_0_40px_-8px_rgba(34,211,238,0.9)] hover:bg-cyan-200"
+                >
+                  <Play className="fill-current" /> Launch run
+                </Button>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  High score {formatGems(bestScore)} · {formatGems(gems)} gems ready
+                </p>
+
+                <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-muted-foreground">
                   Auto-fire is always on. Fly through gems, clear waves, and bank everything you collect
                   when the run ends.
                 </p>
 
-                <div className="mt-5 grid grid-cols-2 gap-2 text-left text-xs">
+                <div className="mt-4 grid grid-cols-2 gap-2 text-left text-xs">
                   <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
                     <p className="flex items-center gap-1.5 font-medium text-foreground">
                       <Keyboard className="size-3.5 text-cyan-300" /> Desktop
@@ -316,16 +343,6 @@ export function PlayScreen({
                     ))}
                   </div>
                 )}
-
-                <Button
-                  onClick={startRun}
-                  className="mt-6 h-12 rounded-xl bg-cyan-300 px-8 text-base font-semibold text-[#031018] shadow-[0_0_40px_-8px_rgba(34,211,238,0.9)] hover:bg-cyan-200"
-                >
-                  <Play className="fill-current" /> Launch run
-                </Button>
-                <p className="mt-3 text-[11px] text-muted-foreground">
-                  High score {formatGems(bestScore)} · {formatGems(gems)} gems ready
-                </p>
               </div>
             </Overlay>
           )}

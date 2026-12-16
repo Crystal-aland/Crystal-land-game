@@ -18,7 +18,8 @@ export default async function SignUpPage({
   searchParams: Promise<{ redirectTo?: string }>;
 }) {
   const session = await getSession();
-  if (session) redirect("/hangar");
   const params = await searchParams;
-  return <AuthScreen mode="sign-up" redirectTo={safeRedirect(params.redirectTo)} />;
+  const redirectTo = safeRedirect(params.redirectTo);
+  if (session) redirect(redirectTo);
+  return <AuthScreen mode="sign-up" redirectTo={redirectTo} />;
 }

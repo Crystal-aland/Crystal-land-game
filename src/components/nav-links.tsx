@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { href: "/play", label: "Play", icon: Gamepad2 },
   { href: "/shop", label: "Shop", icon: Wrench },
-  { href: "/gems", label: "Gems", icon: Gem },
   { href: "/leaderboard", label: "Ranks", icon: Trophy },
+  { href: "/gems", label: "Gems", icon: Gem },
 ];
 
 export function DesktopNav() {

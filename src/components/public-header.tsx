@@ -16,8 +16,8 @@ export function PublicHeader({ signedIn }: { signedIn: boolean }) {
         <div className="ml-auto flex items-center gap-2">
           {signedIn ? (
             <Button asChild className="rounded-full">
-              <Link href="/hangar">
-                Enter hangar <ArrowRight />
+              <Link href="/play?start=1">
+                Play now <ArrowRight />
               </Link>
             </Button>
           ) : (
@@ -26,7 +26,7 @@ export function PublicHeader({ signedIn }: { signedIn: boolean }) {
                 <Link href="/auth/sign-in">Sign in</Link>
               </Button>
               <Button asChild className="rounded-full">
-                <Link href="/auth/sign-up">
+                <Link href="/auth/sign-up?redirectTo=%2Fplay%3Fstart%3D1">
                   Play free <ArrowRight />
                 </Link>
               </Button>

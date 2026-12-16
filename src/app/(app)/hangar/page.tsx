@@ -58,8 +58,8 @@ export default async function HangarPage() {
           </p>
         </div>
         <Button asChild className="h-11 rounded-lg bg-cyan-300 px-5 text-[#031018] hover:bg-cyan-200">
-          <Link href="/play">
-            <Play className="fill-current" /> Launch run
+          <Link href="/play?start=1">
+            <Play className="fill-current" /> Play now
           </Link>
         </Button>
       </div>
@@ -155,7 +155,7 @@ export default async function HangarPage() {
         <div className="panel rounded-2xl p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-semibold tracking-wide">Recent runs</h2>
-            <Link href="/play" className="text-xs font-medium text-cyan-300 hover:text-cyan-200">
+            <Link href="/play?start=1" className="text-xs font-medium text-cyan-300 hover:text-cyan-200">
               Fly again
             </Link>
           </div>
@@ -169,7 +169,7 @@ export default async function HangarPage() {
                 Launch your first run to start earning gems and setting a high score.
               </p>
               <Button asChild size="sm" className="mt-4 rounded-lg bg-cyan-300 text-[#031018] hover:bg-cyan-200">
-                <Link href="/play">Launch run</Link>
+                <Link href="/play?start=1">Play now</Link>
               </Button>
             </div>
           ) : (
