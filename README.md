@@ -2,13 +2,13 @@
 
 [![Download Android APK](https://img.shields.io/badge/Download-Android%20APK-ff46d2?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Crystal-aland/Crystal-land-game/releases/latest/download/crystal-land-android.apk)
 
-**Play now:** http://localhost:4000 (local dev) · [GitHub Releases](https://github.com/Crystal-aland/Crystal-land-game/releases/latest) · [All releases](https://github.com/Crystal-aland/Crystal-land-game/releases)
+**Play now:** https://crystal-land-eight.vercel.app · [GitHub Releases](https://github.com/Crystal-aland/Crystal-land-game/releases/latest) · [All releases](https://github.com/Crystal-aland/Crystal-land-game/releases)
 
 A free, browser-based arcade space shooter with a real three-gem economy. Fly your ship, survive the waves, collect gems mid-run, and bank them to buy permanent upgrades and new ships. Now with a fully psychedelic neon theme.
 
 ## Play in your browser
 
-1. Open **http://localhost:4000** (or your deployed App URL).
+1. Open **https://crystal-land-eight.vercel.app** (or `http://localhost:4000` for local dev).
 2. Click **Play free** and create a pilot account (email + password) — or sign in if you already have one.
 3. Signed-in players land straight on the **Play** tab. Switch between **Play**, **Shop**, **Ranks** and **Gems** with the bottom tabs.
 4. On the play screen, press **Launch run**.
@@ -50,7 +50,7 @@ Release builds are distributed as a signed APK via GitHub Releases (see `.github
 2. Allow installation from unknown sources and install it.
 3. Open **Crystal Land** — it loads the live game and uses your same account.
 
-The APK is a Capacitor shell pointed at `CAPACITOR_SERVER_URL` (or the repo variable `APP_URL` in CI). Accounts, gems, and payments always live server-side.
+The APK is a Capacitor shell pointed at `https://crystal-land-eight.vercel.app` (via `CAPACITOR_SERVER_URL`, or the repo variable `APP_URL` in CI). Accounts, gems, and payments always live server-side.
 
 ## Run locally
 

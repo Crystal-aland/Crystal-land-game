@@ -78,7 +78,7 @@ jobs:
 
       - name: Build release APK
         env:
-          CAPACITOR_SERVER_URL: ${{ inputs.server_url || vars.APP_URL }}
+          CAPACITOR_SERVER_URL: ${{ inputs.server_url || vars.APP_URL || 'https://crystal-land-eight.vercel.app' }}
         run: bash scripts/build-android.sh
 
       - name: Upload workflow artifact

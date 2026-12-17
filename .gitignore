@@ -127,3 +127,4 @@ $RECYCLE.BIN/
 *.keystore
 *.jks
 android-signing/
+.env*
