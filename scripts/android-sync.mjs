@@ -23,10 +23,12 @@ execFileSync(capBin, ["cap", "sync", "android"], {
   env: process.env,
 });
 
-const fallback = resolve("android/app/src/main/assets/public/index.html");
-if (existsSync(fallback)) {
-  const html = readFileSync(fallback, "utf8").replaceAll("__APP_URL__", serverUrl);
-  writeFileSync(fallback, html);
+for (const file of ["index.html", "error.html"]) {
+  const fallback = resolve(`android/app/src/main/assets/public/${file}`);
+  if (existsSync(fallback)) {
+    const html = readFileSync(fallback, "utf8").replaceAll("__APP_URL__", serverUrl);
+    writeFileSync(fallback, html);
+  }
 }
 
 console.log(`Android app points to ${serverUrl}`);

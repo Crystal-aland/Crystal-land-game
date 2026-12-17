@@ -15,6 +15,7 @@ const config: CapacitorConfig = {
         url: serverUrl,
         androidScheme: "https",
         cleartext: false,
+        errorPath: "error.html",
       }
     : undefined,
   plugins: {
