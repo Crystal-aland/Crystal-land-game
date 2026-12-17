@@ -51,16 +51,29 @@ interface RunResult {
 const MAX_REVIVES = 2;
 
 async function requestRunToken(): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
-  try {
-    const response = await fetch("/api/game/start", { method: "POST" });
-    const data = (await response.json().catch(() => ({}))) as { token?: string; error?: string };
-    if (!response.ok || typeof data.token !== "string") {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch("/api/game/start", {
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      const data = (await response.json().catch(() => ({}))) as { token?: string; error?: string };
+      if (response.ok && typeof data.token === "string") return { ok: true, token: data.token };
+      if (attempt === 0 && response.status >= 500) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        continue;
+      }
       return { ok: false, error: data.error ?? "Could not start this run. Try again." };
+    } catch {
+      if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        continue;
+      }
+      return { ok: false, error: "Network error. Check your connection and try again." };
     }
-    return { ok: true, token: data.token };
-  } catch {
-    return { ok: false, error: "Network error. Try again." };
   }
+  return { ok: false, error: "Could not start this run. Try again." };
 }
 
 export function PlayScreen({
@@ -203,11 +216,16 @@ export function PlayScreen({
   async function startRun() {
     if (startingRef.current) return;
     startingRef.current = true;
-    sfx.unlock();
     try {
+      sfx.unlock();
       const token = await requestRunToken();
       if (!token.ok) {
         toast.error(token.error);
+        return;
+      }
+      const engine = engineRef.current;
+      if (!engine) {
+        toast.error("The game is still loading. Reload the app and try again.");
         return;
       }
       runTokenRef.current = token.token;
@@ -216,7 +234,9 @@ export function PlayScreen({
       setError(null);
       setRevives(0);
       setHud(initialHud);
-      engineRef.current?.start();
+      engine.start();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not start this run. Try again.");
     } finally {
       startingRef.current = false;
     }
@@ -275,14 +295,20 @@ export function PlayScreen({
     setRevivePending(true);
     setError(null);
     try {
+      const runToken = runTokenRef.current;
+      if (!runToken) {
+        setError("Run session expired. End this run and launch a new one.");
+        return;
+      }
       const response = await fetch("/api/game/revive", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ revives }),
+        body: JSON.stringify({ revives, runToken }),
       });
       const data = (await response.json()) as {
         balances?: GemBalances;
         balance?: number;
+        runToken?: string;
         error?: string;
       };
       if (!response.ok || (!data.balances && typeof data.balance !== "number")) {
@@ -291,6 +317,7 @@ export function PlayScreen({
       }
       if (data.balances) setBalances(data.balances);
       else setBalances((current) => ({ ...current, white: data.balance as number }));
+      if (typeof data.runToken === "string") runTokenRef.current = data.runToken;
       setRevives((value) => value + 1);
       setStats(null);
       engineRef.current?.revive();
