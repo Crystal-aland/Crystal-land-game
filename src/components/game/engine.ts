@@ -115,6 +115,17 @@ interface Star {
   size: number;
 }
 
+interface Shockwave {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  width: number;
+}
+
 interface Player {
   x: number;
   y: number;
@@ -184,6 +195,10 @@ export class GameEngine {
   private particles: Particle[] = [];
   private texts: FloatText[] = [];
   private stars: Star[] = [];
+  private shocks: Shockwave[] = [];
+  private nebula: HTMLCanvasElement | null = null;
+  private vignette: CanvasGradient | null = null;
+  private thrusterTimer = 0;
 
   private keys = new Set<string>();
   private pointer = {
@@ -258,6 +273,8 @@ export class GameEngine {
     this.gems = [];
     this.particles = [];
     this.texts = [];
+    this.shocks = [];
+    this.thrusterTimer = 0;
     this.waveState = { wave: 1, toSpawn: 8, killed: 0, spawnTimer: 0.9, intermission: 0 };
     this.runStart = performance.now();
     this.resetPlayer();
@@ -301,6 +318,7 @@ export class GameEngine {
     this.mode = "playing";
     this.lastTime = performance.now();
     this.spawnBurst(this.player.x, this.player.y, "#22d3ee", 44, 280);
+    this.spawnShockwave(this.player.x, this.player.y, 150, "#22d3ee", 3);
     this.cb.onModeChange("playing");
     this.pushHud();
     this.cb.onSfx("shield");
@@ -356,6 +374,8 @@ export class GameEngine {
     this.h = nextH;
     this.canvas.width = Math.floor(nextW * this.dpr);
     this.canvas.height = Math.floor(nextH * this.dpr);
+    this.nebula = null;
+    this.vignette = null;
     if (this.player) {
       this.player.x = Math.min(Math.max(this.player.x, 30), this.w - 30);
       this.player.y = Math.min(Math.max(this.player.y, 70), this.h - 24);
@@ -480,6 +500,7 @@ export class GameEngine {
     this.updateGems(dt);
     this.updateEffects(dt);
     this.checkCollisions();
+    this.updateThruster(dt);
 
     this.updateHud(dt);
   }
@@ -755,6 +776,17 @@ export class GameEngine {
       if (t.life <= 0) this.texts.splice(i, 1);
     }
 
+    for (let i = this.shocks.length - 1; i >= 0; i--) {
+      const s = this.shocks[i];
+      s.life -= dt;
+      if (s.life <= 0) {
+        this.shocks.splice(i, 1);
+        continue;
+      }
+      const progress = 1 - s.life / s.maxLife;
+      s.r = s.maxR * (1 - Math.pow(1 - progress, 2.2));
+    }
+
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 40);
   }
 
@@ -823,6 +855,13 @@ export class GameEngine {
       this.cb.onSfx(enemy.type === "boss" ? "boss" : "explode");
       this.spawnBurst(enemy.x, enemy.y, this.enemyColor(enemy.type), enemy.type === "boss" ? 90 : 18, enemy.type === "boss" ? 420 : 220);
       this.spawnBurst(enemy.x, enemy.y, this.enemyAccent(enemy.type), enemy.type === "boss" ? 50 : 8, 160);
+      this.spawnShockwave(
+        enemy.x,
+        enemy.y,
+        enemy.type === "boss" ? 320 : enemy.r * 5.5,
+        this.enemyAccent(enemy.type),
+        enemy.type === "boss" ? 7 : 3,
+      );
       const dropCount = enemy.drop;
       const value = enemy.type === "boss" ? 4 : 1;
       for (let i = 0; i < dropCount; i++) {
@@ -838,6 +877,7 @@ export class GameEngine {
       this.waveState.killed += 1;
     } else {
       this.spawnBurst(enemy.x, enemy.y, this.enemyColor(enemy.type), 12, 180);
+      this.spawnShockwave(enemy.x, enemy.y, enemy.r * 3, this.enemyColor(enemy.type), 2);
     }
   }
 
@@ -849,12 +889,14 @@ export class GameEngine {
       p.shield -= 1;
       p.invuln = 1.3;
       this.spawnBurst(p.x, p.y, "#22d3ee", 20, 220);
+      this.spawnShockwave(p.x, p.y, 90, "#22d3ee", 2.5);
       this.cb.onSfx("shield");
     } else {
       p.lives -= 1;
       this.combo = 0;
       p.invuln = 2;
       this.spawnBurst(p.x, p.y, "#fb7185", 24, 240);
+      this.spawnShockwave(p.x, p.y, 120, "#fb7185", 3);
       if (!this.config.reducedMotion) this.shake = 18;
       this.cb.onSfx("hurt");
       if (p.lives <= 0) this.die();
@@ -867,6 +909,7 @@ export class GameEngine {
     this.mode = "dead";
     this.spawnBurst(this.player.x, this.player.y, "#22d3ee", 70, 380);
     this.spawnBurst(this.player.x, this.player.y, "#f8fafc", 30, 200);
+    this.spawnShockwave(this.player.x, this.player.y, 260, "#67e8f9", 5);
     if (!this.config.reducedMotion) this.shake = 28;
     this.cb.onModeChange("dead");
     this.cb.onDeath(this.getStats());
@@ -884,9 +927,8 @@ export class GameEngine {
     return 1 + Math.min(4, Math.floor(this.combo / 8) * 0.5);
   }
 
-  private spawnBurst(x: number, y: number, _color: string, count: number, speed: number) {
+  private spawnBurst(x: number, y: number, color: string, count: number, speed: number) {
     const amount = this.config.reducedMotion ? Math.ceil(count / 2) : count;
-    const baseHue = (this.time * 120 + Math.random() * 360) % 360;
     for (let i = 0; i < amount; i++) {
       const angle = Math.random() * Math.PI * 2;
       const velocity = rand(speed * 0.25, speed);
@@ -899,7 +941,42 @@ export class GameEngine {
         life,
         maxLife: life,
         size: rand(1.2, 3.6),
-        color: hsl(baseHue + i * 23, 100, 66),
+        color: i % 4 === 0 ? "#ffffff" : color,
+      });
+    }
+  }
+
+  private spawnShockwave(x: number, y: number, maxR: number, color: string, width = 4) {
+    if (this.config.reducedMotion) return;
+    this.shocks.push({
+      x,
+      y,
+      r: maxR * 0.15,
+      maxR,
+      life: 0.5,
+      maxLife: 0.5,
+      color,
+      width,
+    });
+  }
+
+  private updateThruster(dt: number) {
+    const p = this.player;
+    if (p.lives <= 0) return;
+    this.thrusterTimer -= dt;
+    if (this.thrusterTimer > 0) return;
+    this.thrusterTimer = 0.028;
+    const bob = Math.sin(this.time * 30) * 0.5;
+    for (const side of [-1, 1]) {
+      this.particles.push({
+        x: p.x + side * p.r * 0.24 + rand(-0.8, 0.8),
+        y: p.y + p.r * 0.62 + rand(-0.6, 0.6),
+        vx: side * rand(4, 16) + p.vx * 0.08,
+        vy: rand(70, 130) + bob,
+        life: 0.24,
+        maxLife: 0.24,
+        size: rand(1, 2.2),
+        color: side > 0 ? "#67e8f9" : "#a5f3fc",
       });
     }
   }
@@ -953,6 +1030,7 @@ export class GameEngine {
 
     this.drawBackground();
     this.drawStars();
+    this.drawShocks();
     this.drawGems();
     this.drawEnemyBullets();
     this.drawEnemies();
@@ -960,147 +1038,324 @@ export class GameEngine {
     this.drawPlayer();
     this.drawParticles();
     this.drawTexts();
+    this.drawVignette();
 
     ctx.restore();
   }
 
   private drawBackground() {
     const ctx = this.ctx;
-    const t = this.config.reducedMotion ? this.time * 0.2 : this.time;
-    const cx = this.w / 2;
-    const cy = this.h * 0.42;
-    const maxR = Math.hypot(this.w, this.h) * 0.62;
+    const t = this.config.reducedMotion ? this.time * 0.25 : this.time;
 
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-
-    // Slowly rotating aurora beams
-    const beams = 14;
-    for (let i = 0; i < beams; i++) {
-      const angle = t * 0.16 + (i / beams) * Math.PI * 2;
-      const hue = (t * 38 + i * 360 / beams) % 360;
-      const spread = 0.11;
-      ctx.globalAlpha = 0.07 + 0.03 * Math.sin(t * 1.4 + i);
-      ctx.fillStyle = hsl(hue, 100, 58);
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(
-        cx + Math.cos(angle - spread * 0.35) * maxR,
-        cy + Math.sin(angle - spread * 0.35) * maxR,
-      );
-      ctx.lineTo(cx + Math.cos(angle + spread * 0.35) * maxR, cy + Math.sin(angle + spread * 0.35) * maxR);
-      ctx.closePath();
-      ctx.fill();
+    if (!this.nebula) this.buildNebula();
+    if (this.nebula) {
+      const drift = Math.sin(t * 0.07) * 10;
+      ctx.drawImage(this.nebula, 0, drift - 6, this.w, this.h + 12);
     }
 
-    // Pulsing psychedelic rings
-    const rings = 7;
-    for (let i = 0; i < rings; i++) {
-      const phase = (t * 0.35 + i / rings) % 1;
-      const radius = phase * maxR;
-      const hue = (t * 60 + i * 52) % 360;
-      ctx.globalAlpha = (1 - phase) * 0.28;
-      ctx.strokeStyle = hsl(hue, 100, 62);
-      ctx.lineWidth = 2 + (1 - phase) * 8;
+    // Aurora wash that slowly shifts hue above the nebula
+    const cx = this.w / 2;
+    const cy = this.h * 0.38;
+    const haze = ctx.createRadialGradient(cx, cy, 0, cx, cy, this.w * 0.82);
+    haze.addColorStop(0, hsl(190 + Math.sin(t * 0.35) * 40, 100, 64, 0.14));
+    haze.addColorStop(0.45, hsl(290 + Math.sin(t * 0.28) * 30, 100, 58, 0.1));
+    haze.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, this.w, this.h);
+    ctx.restore();
+
+    this.drawGrid(t);
+  }
+
+  private buildNebula() {
+    const w = Math.max(2, Math.round(this.w));
+    const h = Math.max(2, Math.round(this.h));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const g = canvas.getContext("2d");
+    if (!g) return;
+
+    const base = g.createLinearGradient(0, 0, w * 0.4, h);
+    base.addColorStop(0, "#0c0522");
+    base.addColorStop(0.4, "#080513");
+    base.addColorStop(0.72, "#050611");
+    base.addColorStop(1, "#02070f");
+    g.fillStyle = base;
+    g.fillRect(0, 0, w, h);
+
+    const clouds = [
+      { x: 0.16, y: 0.16, r: 0.85, hue: 318, a: 0.34 },
+      { x: 0.86, y: 0.3, r: 0.7, hue: 262, a: 0.3 },
+      { x: 0.52, y: 0.58, r: 0.95, hue: 196, a: 0.18 },
+      { x: 0.28, y: 0.86, r: 0.62, hue: 286, a: 0.26 },
+      { x: 0.78, y: 0.88, r: 0.58, hue: 334, a: 0.22 },
+    ];
+    for (const cloud of clouds) {
+      const ccx = cloud.x * w;
+      const ccy = cloud.y * h;
+      const radius = cloud.r * Math.max(w, h);
+      const grad = g.createRadialGradient(ccx, ccy, 0, ccx, ccy, radius);
+      grad.addColorStop(0, hsl(cloud.hue, 94, 58, cloud.a));
+      grad.addColorStop(0.48, hsl(cloud.hue + 26, 92, 48, cloud.a * 0.42));
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, w, h);
+    }
+
+    // Faint dust and distant stars baked into the backdrop
+    for (let i = 0; i < 170; i++) {
+      const alpha = rand(0.08, 0.5);
+      g.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+      g.fillRect(Math.random() * w, Math.random() * h, rand(0.5, 1.4), rand(0.5, 1.4));
+    }
+
+    this.nebula = canvas;
+  }
+
+  private drawGrid(t: number) {
+    const ctx = this.ctx;
+    const vpX = this.w / 2;
+    const vpY = this.h * 0.46;
+    const bottom = this.h;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineWidth = 1;
+
+    const rows = 9;
+    const offset = (t * 0.22) % 1;
+    for (let i = 0; i < rows; i++) {
+      const p = (i + offset) / rows;
+      const y = vpY + (bottom - vpY) * p * p;
+      const alpha = 0.02 + p * 0.14;
+      ctx.strokeStyle = hsl(190 + p * 110, 100, 66, alpha);
       ctx.beginPath();
-      ctx.arc(cx + Math.sin(t * 0.5 + i) * 40, cy + Math.cos(t * 0.4 + i) * 30, radius, 0, Math.PI * 2);
+      ctx.moveTo(0, y);
+      ctx.lineTo(this.w, y);
       ctx.stroke();
     }
 
-    // Central swirling nebula glow
-    const haze = ctx.createRadialGradient(cx, cy, 0, cx, cy, this.w * 0.75);
-    haze.addColorStop(0, hsl((t * 55) % 360, 100, 60, 0.22));
-    haze.addColorStop(0.45, hsl((t * 55 + 120) % 360, 100, 55, 0.12));
-    haze.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = haze;
-    ctx.fillRect(0, 0, this.w, this.h);
+    for (let i = -6; i <= 6; i++) {
+      const xBottom = vpX + (i / 6) * this.w;
+      const grad = ctx.createLinearGradient(vpX, vpY, xBottom, bottom);
+      grad.addColorStop(0, "rgba(255,255,255,0)");
+      grad.addColorStop(1, hsl(200 + (i + 6) * 10, 100, 60, 0.16));
+      ctx.strokeStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(vpX, vpY);
+      ctx.lineTo(xBottom, bottom);
+      ctx.stroke();
+    }
 
     ctx.restore();
-    ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = 1;
   }
 
   private drawStars() {
     const ctx = this.ctx;
     const t = this.time;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
     for (let i = 0; i < this.stars.length; i++) {
       const star = this.stars[i];
-      ctx.globalAlpha = 0.2 + star.z * 0.7;
-      ctx.fillStyle = star.z > 0.75 ? hsl((t * 45 + i * 24) % 360, 100, 78) : "#b9a6d8";
-      ctx.fillRect(star.x, star.y, star.size, star.size);
+      const alpha = 0.2 + star.z * 0.75;
+      const streak = 1 + star.z * 10;
+      ctx.strokeStyle = star.z > 0.8 ? hsl((t * 30 + i * 18) % 360, 100, 76, alpha) : `rgba(196, 181, 253, ${alpha})`;
+      ctx.lineWidth = star.size * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(star.x, star.y);
+      ctx.lineTo(star.x, star.y - streak);
+      ctx.stroke();
+      if (star.z > 0.55) {
+        ctx.fillStyle = "#ffffff";
+        ctx.globalAlpha = alpha;
+        ctx.fillRect(star.x - 0.5, star.y - 0.5, star.size, star.size);
+        ctx.globalAlpha = 1;
+      }
     }
-    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  private drawShocks() {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const s of this.shocks) {
+      const alpha = Math.max(0, s.life / s.maxLife);
+      ctx.globalAlpha = alpha * 0.75;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.width * alpha;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = alpha * 0.2;
+      ctx.lineWidth = s.width * 2 * alpha;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  private drawVignette() {
+    const ctx = this.ctx;
+    if (!this.vignette) {
+      const g = ctx.createRadialGradient(
+        this.w / 2,
+        this.h / 2,
+        Math.min(this.w, this.h) * 0.32,
+        this.w / 2,
+        this.h / 2,
+        Math.max(this.w, this.h) * 0.72,
+      );
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(0.7, "rgba(3, 2, 12, 0.22)");
+      g.addColorStop(1, "rgba(2, 1, 8, 0.6)");
+      this.vignette = g;
+    }
+    ctx.save();
+    ctx.fillStyle = this.vignette;
+    ctx.fillRect(0, 0, this.w, this.h);
+    ctx.restore();
   }
 
   private drawPlayer() {
     const p = this.player;
     if (p.lives <= 0) return;
     const ctx = this.ctx;
-    const tilt = Math.max(-0.24, Math.min(0.24, p.vx / 1600));
+    const t = this.time;
+    const r = p.r;
+    const tilt = Math.max(-0.22, Math.min(0.22, p.vx / 1400));
+    const hue = 186 + Math.sin(t * 0.5) * 10;
 
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(tilt);
 
-    if (p.invuln > 0) ctx.globalAlpha = 0.45 + Math.sin(this.time * 24) * 0.35;
-
-    const flame = 14 + Math.sin(this.time * 40) * 6;
-    const flameGradient = ctx.createLinearGradient(0, p.r * 0.5, 0, p.r * 0.5 + flame);
-    flameGradient.addColorStop(0, hsl((this.time * 180) % 360, 100, 62));
-    flameGradient.addColorStop(0.5, hsl((this.time * 180 + 80) % 360, 100, 55, 0.6));
-    flameGradient.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = flameGradient;
+    // Engine halo and twin exhaust flames
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const halo = ctx.createRadialGradient(0, r * 0.62, 0, 0, r * 0.62, r * 2.4);
+    halo.addColorStop(0, hsl(hue + 10, 100, 74, 0.5));
+    halo.addColorStop(0.45, hsl(hue - 60, 100, 58, 0.18));
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.moveTo(-6, p.r * 0.55);
-    ctx.lineTo(6, p.r * 0.55);
-    ctx.lineTo(0, p.r * 0.55 + flame);
-    ctx.closePath();
+    ctx.arc(0, r * 0.62, r * 2.4, 0, Math.PI * 2);
     ctx.fill();
 
-    if (p.shield > 0) {
-      ctx.globalAlpha = 0.45 + Math.sin(this.time * 4) * 0.15;
-      ctx.strokeStyle = hsl((this.time * 140 + 180) % 360, 100, 78);
-      ctx.lineWidth = 2;
-      ctx.shadowColor = hsl((this.time * 140 + 180) % 360, 100, 60);
-      ctx.shadowBlur = 14;
+    for (const side of [-1, 1]) {
+      const flame = r * 0.95 + Math.sin(t * 26 + side) * r * 0.22;
+      const fg = ctx.createLinearGradient(0, r * 0.45, 0, r * 0.45 + flame);
+      fg.addColorStop(0, "rgba(255,255,255,0.98)");
+      fg.addColorStop(0.35, hsl(hue + 6, 100, 76, 0.9));
+      fg.addColorStop(1, hsl(hue - 40, 100, 62, 0));
+      ctx.fillStyle = fg;
       ctx.beginPath();
-      ctx.arc(0, 0, p.r + 10, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.moveTo(side * r * 0.22 - 3, r * 0.44);
+      ctx.lineTo(side * r * 0.22 + 3, r * 0.44);
+      ctx.lineTo(side * r * 0.22, r * 0.44 + flame);
+      ctx.closePath();
+      ctx.fill();
     }
+    ctx.restore();
 
-    const hueShift = (this.time * 90) % 360;
-    const bodyColor = hsl(hueShift + 190, 100, 62);
-    const accentColor = hsl(hueShift + 250, 100, 84);
-    const gradient = ctx.createLinearGradient(0, -p.r, 0, p.r);
-    gradient.addColorStop(0, accentColor);
-    gradient.addColorStop(0.5, bodyColor);
-    gradient.addColorStop(1, hsl(hueShift + 310, 100, 55));
-    ctx.fillStyle = gradient;
-    ctx.strokeStyle = accentColor;
-    ctx.lineWidth = 1.5;
-    ctx.shadowColor = hsl(hueShift + 220, 100, 60);
-    ctx.shadowBlur = 22;
+    if (p.invuln > 0) ctx.globalAlpha = 0.55 + Math.sin(t * 22) * 0.3;
 
+    // Hull
+    const body = ctx.createLinearGradient(0, -r * 1.2, 0, r * 0.9);
+    body.addColorStop(0, "#f8fafc");
+    body.addColorStop(0.28, hsl(hue + 30, 100, 84));
+    body.addColorStop(0.62, hsl(hue + 10, 96, 58));
+    body.addColorStop(1, hsl(hue - 40, 90, 34));
+    ctx.fillStyle = body;
+    ctx.strokeStyle = hsl(hue + 60, 100, 86);
+    ctx.lineWidth = 1.4;
+    ctx.shadowColor = hsl(hue + 20, 100, 62);
+    ctx.shadowBlur = 24;
     ctx.beginPath();
-    ctx.moveTo(0, -p.r);
-    ctx.lineTo(p.r * 0.78, p.r * 0.82);
-    ctx.lineTo(0, p.r * 0.46);
-    ctx.lineTo(-p.r * 0.78, p.r * 0.82);
+    ctx.moveTo(0, -r * 1.18);
+    ctx.quadraticCurveTo(r * 0.34, -r * 0.72, r * 0.42, -r * 0.06);
+    ctx.lineTo(r * 1.14, r * 0.62);
+    ctx.lineTo(r * 0.84, r * 0.8);
+    ctx.lineTo(r * 0.38, r * 0.42);
+    ctx.lineTo(r * 0.46, r * 0.86);
+    ctx.lineTo(0, r * 0.6);
+    ctx.lineTo(-r * 0.46, r * 0.86);
+    ctx.lineTo(-r * 0.38, r * 0.42);
+    ctx.lineTo(-r * 0.84, r * 0.8);
+    ctx.lineTo(-r * 1.14, r * 0.62);
+    ctx.lineTo(-r * 0.42, -r * 0.06);
+    ctx.quadraticCurveTo(-r * 0.34, -r * 0.72, 0, -r * 1.18);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
     ctx.shadowBlur = 0;
-    ctx.fillStyle = "rgba(4, 10, 24, 0.75)";
+
+    // Wing energy strips
+    ctx.strokeStyle = hsl(hue + 120, 100, 78, 0.85);
+    ctx.lineWidth = 1.1;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * r * 0.46, r * 0.02);
+      ctx.lineTo(side * r * 0.98, r * 0.58);
+      ctx.stroke();
+    }
+
+    // Cockpit glass
+    const cockpit = ctx.createLinearGradient(0, -r * 0.72, 0, r * 0.12);
+    cockpit.addColorStop(0, "#ffffff");
+    cockpit.addColorStop(0.45, hsl(hue + 40, 100, 82));
+    cockpit.addColorStop(1, hsl(hue - 20, 100, 42));
+    ctx.fillStyle = cockpit;
     ctx.beginPath();
-    ctx.moveTo(0, -p.r * 0.42);
-    ctx.lineTo(p.r * 0.28, p.r * 0.2);
-    ctx.lineTo(0, p.r * 0.08);
-    ctx.lineTo(-p.r * 0.28, p.r * 0.2);
-    ctx.closePath();
+    ctx.ellipse(0, -r * 0.34, r * 0.24, r * 0.46, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Engine core
+    const core = ctx.createRadialGradient(0, r * 0.5, 0, 0, r * 0.5, r * 0.4);
+    core.addColorStop(0, "#ffffff");
+    core.addColorStop(0.5, hsl(hue + 20, 100, 76, 0.9));
+    core.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(0, r * 0.5, r * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wingtip navigation lights
+    const blink = Math.sin(t * 5) > -0.2;
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = blink ? (side < 0 ? "#fb7185" : "#5eead4") : "rgba(255,255,255,0.15)";
+      ctx.beginPath();
+      ctx.arc(side * r * 1.0, r * 0.6, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (p.shield > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const sr = r + 12 + Math.sin(t * 3) * 1.6;
+      ctx.strokeStyle = hsl(hue + 120, 100, 78, 0.55 + Math.sin(t * 5) * 0.15);
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([7, 9]);
+      ctx.lineDashOffset = -t * 26;
+      ctx.beginPath();
+      ctx.arc(0, 0, sr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = hsl(hue + 150, 100, 72, 0.22);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i + t * 0.6;
+        const x = Math.cos(a) * (sr + 3);
+        const y = Math.sin(a) * (sr + 3);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -1108,98 +1363,272 @@ export class GameEngine {
 
   private drawEnemies() {
     const ctx = this.ctx;
+    const t = this.time;
     for (const e of this.enemies) {
-      const color = this.enemyColor(e.type);
-      const accent = this.enemyAccent(e.type);
+      const flash = e.hitFlash > 0;
+      const hue = ENEMY_STYLE[e.type].hue + t * 60;
+      const color = flash ? "#ffffff" : hsl(hue, 92, 58);
+      const accent = flash ? "#ffffff" : hsl(hue + 34, 100, 84);
+      const r = e.r;
+
       ctx.save();
       ctx.translate(e.x, e.y);
+
+      if (!flash) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const eg = ctx.createRadialGradient(0, -r * 0.9, 0, 0, -r * 0.9, r * 1.8);
+        eg.addColorStop(0, hsl(hue, 100, 70, 0.34));
+        eg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = eg;
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.9, r * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       ctx.shadowColor = color;
-      ctx.shadowBlur = e.type === "boss" ? 34 : 14;
-      ctx.strokeStyle = e.hitFlash > 0 ? "#ffffff" : accent;
-      ctx.fillStyle = e.hitFlash > 0 ? "#ffffff" : color;
-      ctx.lineWidth = 2;
+      ctx.shadowBlur = e.type === "boss" ? 36 : 15;
+      ctx.lineWidth = 1.8;
 
       if (e.type === "scout") {
+        const grad = ctx.createLinearGradient(0, -r, 0, r);
+        grad.addColorStop(0, hsl(hue, 92, 34));
+        grad.addColorStop(0.55, color);
+        grad.addColorStop(1, accent);
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = accent;
         ctx.beginPath();
-        ctx.moveTo(0, e.r);
-        ctx.lineTo(e.r, -e.r * 0.7);
-        ctx.lineTo(0, -e.r * 0.2);
-        ctx.lineTo(-e.r, -e.r * 0.7);
+        ctx.moveTo(0, r * 1.05);
+        ctx.lineTo(r * 0.98, -r * 0.5);
+        ctx.lineTo(r * 0.32, -r * 0.26);
+        ctx.lineTo(0, -r * 0.72);
+        ctx.lineTo(-r * 0.32, -r * 0.26);
+        ctx.lineTo(-r * 0.98, -r * 0.5);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = flash ? "#ffffff" : "#fff1f2";
+        ctx.beginPath();
+        ctx.arc(0, r * 0.2, r * 0.2 + Math.sin(t * 6 + e.phase), 0, Math.PI * 2);
+        ctx.fill();
       } else if (e.type === "weave") {
-        ctx.rotate(this.time * 1.6 + e.phase);
+        ctx.rotate(t * 1.4 + e.phase);
+        ctx.strokeStyle = hsl(hue, 100, 82, 0.5);
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 6]);
         ctx.beginPath();
-        ctx.moveTo(0, -e.r);
-        ctx.lineTo(e.r * 0.85, 0);
-        ctx.lineTo(0, e.r);
-        ctx.lineTo(-e.r * 0.85, 0);
+        ctx.arc(0, 0, r * 1.18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const grad = ctx.createLinearGradient(0, -r, 0, r);
+        grad.addColorStop(0, accent);
+        grad.addColorStop(0.55, color);
+        grad.addColorStop(1, hsl(hue, 90, 34));
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = accent;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.lineTo(r * 0.82, 0);
+        ctx.lineTo(0, r);
+        ctx.lineTo(-r * 0.82, 0);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = "rgba(10, 6, 20, 0.7)";
+
+        ctx.fillStyle = "rgba(8, 4, 16, 0.7)";
         ctx.beginPath();
-        ctx.arc(0, 0, e.r * 0.38, 0, Math.PI * 2);
+        ctx.moveTo(0, -r * 0.42);
+        ctx.lineTo(r * 0.36, 0);
+        ctx.lineTo(0, r * 0.42);
+        ctx.lineTo(-r * 0.36, 0);
+        ctx.closePath();
         ctx.fill();
+
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.16 + Math.sin(t * 5 + e.phase) * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let k = 0; k < 4; k++) {
+          const a = t * 2 + (k * Math.PI) / 2;
+          ctx.fillStyle = hsl(hue + 30, 100, 84, 0.9);
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * r * 1.12, Math.sin(a) * r * 1.12, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (e.type === "lancer") {
+        for (let k = 0; k < 3; k++) {
+          ctx.strokeStyle = hsl(hue + 10, 100, 78, 0.42);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.1, t * 1.1 + (k * Math.PI * 2) / 3, t * 1.1 + (k * Math.PI * 2) / 3 + 1.1);
+          ctx.stroke();
+        }
+
+        const barrel = ctx.createLinearGradient(0, r * 0.3, 0, r * 1.55);
+        barrel.addColorStop(0, accent);
+        barrel.addColorStop(1, hsl(hue, 100, 46));
+        ctx.fillStyle = barrel;
+        ctx.fillRect(-r * 0.17, r * 0.32, r * 0.34, r * 1.15);
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(0, r * 1.48, r * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+
+        const grad = ctx.createLinearGradient(0, -r, 0, r);
+        grad.addColorStop(0, hsl(hue + 8, 100, 74));
+        grad.addColorStop(0.6, color);
+        grad.addColorStop(1, hsl(hue - 12, 92, 36));
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = accent;
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
-          const angle = (Math.PI / 3) * i + Math.PI / 6;
-          const x = Math.cos(angle) * e.r;
-          const y = Math.sin(angle) * e.r;
+          const a = (Math.PI / 3) * i + Math.PI / 6;
+          const x = Math.cos(a) * r;
+          const y = Math.sin(a) * r;
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+
+        ctx.fillStyle = "rgba(10, 4, 18, 0.66)";
         ctx.beginPath();
-        ctx.arc(0, 0, e.r * 0.32, 0, Math.PI * 2);
+        ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.17, 0, Math.PI * 2);
         ctx.fill();
       } else if (e.type === "bastion") {
+        const grad = ctx.createLinearGradient(0, -r, 0, r);
+        grad.addColorStop(0, hsl(hue + 6, 40, 46));
+        grad.addColorStop(0.5, hsl(hue, 60, 34));
+        grad.addColorStop(1, hsl(hue - 10, 70, 20));
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = accent;
         ctx.beginPath();
-        ctx.rect(-e.r, -e.r, e.r * 2, e.r * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = "rgba(8, 8, 18, 0.8)";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(-e.r * 0.55, -e.r * 0.2);
-        ctx.lineTo(e.r * 0.55, -e.r * 0.2);
-        ctx.moveTo(-e.r * 0.55, e.r * 0.3);
-        ctx.lineTo(e.r * 0.55, e.r * 0.3);
-        ctx.stroke();
-      } else {
-        const r = e.r;
-        ctx.beginPath();
-        ctx.moveTo(0, r);
-        ctx.lineTo(r * 0.9, r * 0.35);
-        ctx.lineTo(r * 0.75, -r * 0.5);
-        ctx.lineTo(0, -r * 0.8);
-        ctx.lineTo(-r * 0.75, -r * 0.5);
-        ctx.lineTo(-r * 0.9, r * 0.35);
+        for (let i = 0; i < 8; i++) {
+          const a = (Math.PI / 4) * i + Math.PI / 8;
+          const x = Math.cos(a) * r;
+          const y = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
         ctx.closePath();
         ctx.fill();
-        ctx.lineWidth = 3;
         ctx.stroke();
-        ctx.fillStyle = "rgba(10, 4, 18, 0.72)";
+
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = hsl(hue + 20, 100, 78, 0.7);
+        ctx.lineWidth = 2;
+        for (const oy of [-0.34, 0.04, 0.42]) {
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.5, r * oy);
+          ctx.lineTo(r * 0.5, r * oy);
+          ctx.stroke();
+        }
+        ctx.fillStyle = hsl(hue + 20, 100, 80, 0.85);
+        for (const sx of [-1, 1]) {
+          for (const sy of [-1, 1]) {
+            ctx.beginPath();
+            ctx.arc(sx * r * 0.62, sy * r * 0.62, 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        const pulse = 0.5 + 0.5 * Math.sin(t * 4 + e.phase);
+        ctx.shadowBlur = 22;
+        const core = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.36);
+        core.addColorStop(0, "#ffffff");
+        core.addColorStop(0.35, hsl(hue + 25, 100, 74, 0.9 * pulse + 0.1));
+        core.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = core;
         ctx.beginPath();
-        ctx.arc(0, 0, r * 0.4, 0, Math.PI * 2);
+        ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = accent;
+      } else {
+        // Dreadnought boss
+        ctx.save();
+        ctx.rotate(t * 0.42);
+        for (let k = 0; k < 6; k++) {
+          ctx.strokeStyle = hsl(hue + 20, 100, 76, 0.35);
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.18, (k * Math.PI) / 3, (k * Math.PI) / 3 + 0.72);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const grad = ctx.createRadialGradient(0, -r * 0.3, r * 0.1, 0, 0, r);
+        grad.addColorStop(0, hsl(hue + 10, 100, 64));
+        grad.addColorStop(0.55, hsl(hue, 86, 40));
+        grad.addColorStop(1, hsl(hue - 18, 90, 20));
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2);
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI / 3) * i - Math.PI / 2;
+          const x = Math.cos(a) * r;
+          const y = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        for (const side of [-1, 1]) {
+          ctx.fillStyle = "rgba(8, 4, 16, 0.8)";
+          ctx.fillRect(side * r * 0.66 - r * 0.14, -r * 0.3, r * 0.28, r * 0.72);
+          ctx.strokeStyle = hsl(hue + 30, 100, 80, 0.7);
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(side * r * 0.66 - r * 0.14, -r * 0.3, r * 0.28, r * 0.72);
+        }
+
+        ctx.strokeStyle = hsl(hue + 25, 100, 80, 0.55);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.64, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const pulse = 0.55 + 0.45 * Math.sin(t * 3);
+        ctx.shadowBlur = 34;
+        const eye = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.46);
+        eye.addColorStop(0, "#ffffff");
+        eye.addColorStop(0.3, hsl(hue + 20, 100, 76, 0.9 * pulse + 0.1));
+        eye.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = eye;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.46, 0, Math.PI * 2);
         ctx.fill();
 
-        const hpRatio = Math.max(0, e.hp / e.maxHp);
         ctx.shadowBlur = 0;
         ctx.fillStyle = "rgba(2, 6, 15, 0.7)";
         ctx.fillRect(-r, -r - 22, r * 2, 6);
-        ctx.fillStyle = "#f43f5e";
-        ctx.fillRect(-r, -r - 22, r * 2 * hpRatio, 6);
+        ctx.fillStyle = hsl(hue + 10, 100, 68);
+        ctx.fillRect(-r, -r - 22, r * 2 * Math.max(0, e.hp / e.maxHp), 6);
       }
+
+      if (e.type !== "boss") {
+        ctx.shadowBlur = 0;
+        if (e.hp < e.maxHp) {
+          const w = r * 1.8;
+          ctx.fillStyle = "rgba(2, 6, 15, 0.7)";
+          ctx.fillRect(-w / 2, -r - 12, w, 3.5);
+          ctx.fillStyle = accent;
+          ctx.fillRect(-w / 2, -r - 12, w * Math.max(0, e.hp / e.maxHp), 3.5);
+        }
+      }
+
       ctx.shadowBlur = 0;
       ctx.restore();
     }
@@ -1207,87 +1636,165 @@ export class GameEngine {
 
   private drawBullets() {
     const ctx = this.ctx;
+    const t = this.time;
+    ctx.save();
     ctx.globalCompositeOperation = "lighter";
     for (const b of this.bullets) {
-      const hue = (this.time * 200 + b.y * 0.6) % 360;
-      ctx.fillStyle = hsl(hue, 100, 76);
-      ctx.shadowColor = hsl(hue, 100, 58);
-      ctx.shadowBlur = 16;
+      const hue = 184 + Math.sin(t * 4 + b.y * 0.01) * 22;
+      const len = b.r * 3.4;
+      const grad = ctx.createLinearGradient(b.x, b.y - len, b.x, b.y + len * 0.6);
+      grad.addColorStop(0, "rgba(255,255,255,0)");
+      grad.addColorStop(0.42, hsl(hue, 100, 82, 0.85));
+      grad.addColorStop(0.72, "#ffffff");
+      grad.addColorStop(1, hsl(hue - 12, 100, 64, 0.08));
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(b.x, b.y, b.r, b.r * 2.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(b.x, b.y, b.r * 1.15, len, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y - b.r, b.r * 0.42, b.r * 1.5, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.shadowBlur = 0;
-    ctx.globalCompositeOperation = "source-over";
+    ctx.restore();
   }
 
   private drawEnemyBullets() {
     const ctx = this.ctx;
+    const t = this.time;
+    ctx.save();
     ctx.globalCompositeOperation = "lighter";
     for (const b of this.enemyBullets) {
-      const hue = (this.time * -160 + b.y * 0.8) % 360;
-      ctx.fillStyle = hsl(hue, 100, 70);
-      ctx.shadowColor = hsl(hue, 100, 55);
-      ctx.shadowBlur = 18;
+      const hue = (338 + b.y * 0.35 + t * 30) % 360;
+      const halo = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 3.1);
+      halo.addColorStop(0, hsl(hue, 100, 78, 0.85));
+      halo.addColorStop(0.45, hsl(hue, 100, 62, 0.35));
+      halo.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, b.r * 3.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = hsl(hue + 20, 100, 82, 0.75);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r * 1.5, t * 3, t * 3 + Math.PI * 1.35);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r * 0.55, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.shadowBlur = 0;
-    ctx.globalCompositeOperation = "source-over";
+    ctx.restore();
   }
 
   private drawGems() {
     const ctx = this.ctx;
+    const t = this.time;
+    ctx.save();
     ctx.globalCompositeOperation = "lighter";
     for (const g of this.gems) {
       const size = 5 + g.value * 1.2;
+      const hue = 152 + Math.sin(g.phase * 0.7) * 52;
+      const pulse = 1 + Math.sin(g.phase * 2 + t * 2) * 0.06;
+
       ctx.save();
       ctx.translate(g.x, g.y);
       ctx.rotate(g.rot);
-      const hue = (g.phase * 90 + g.value * 40) % 360;
-      ctx.fillStyle = hsl(hue, 100, 62);
-      ctx.strokeStyle = hsl(hue + 40, 100, 86);
+      ctx.scale(pulse, pulse);
+
+      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 2.6);
+      glow.addColorStop(0, hsl(hue, 100, 70, 0.4));
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      const body = ctx.createLinearGradient(0, -size, 0, size);
+      body.addColorStop(0, "#ffffff");
+      body.addColorStop(0.32, hsl(hue + 30, 100, 84));
+      body.addColorStop(0.7, hsl(hue, 100, 58));
+      body.addColorStop(1, hsl(hue - 30, 100, 38));
+      ctx.fillStyle = body;
+      ctx.strokeStyle = hsl(hue + 40, 100, 90);
       ctx.lineWidth = 1;
-      ctx.shadowColor = hsl(hue, 100, 55);
-      ctx.shadowBlur = 18;
+      ctx.shadowColor = hsl(hue, 100, 62);
+      ctx.shadowBlur = 16;
       ctx.beginPath();
       ctx.moveTo(0, -size);
-      ctx.lineTo(size * 0.8, 0);
+      ctx.lineTo(size * 0.62, -size * 0.42);
+      ctx.lineTo(size * 0.78, size * 0.18);
       ctx.lineTo(0, size);
-      ctx.lineTo(-size * 0.8, 0);
+      ctx.lineTo(-size * 0.78, size * 0.18);
+      ctx.lineTo(-size * 0.62, -size * 0.42);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,0.8)";
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 0.8;
       ctx.beginPath();
-      ctx.moveTo(0, -size * 0.55);
-      ctx.lineTo(size * 0.28, 0);
-      ctx.lineTo(0, size * 0.3);
-      ctx.lineTo(-size * 0.28, 0);
+      ctx.moveTo(0, -size);
+      ctx.lineTo(0, size);
+      ctx.moveTo(-size * 0.62, -size * 0.42);
+      ctx.lineTo(size * 0.62, -size * 0.42);
+      ctx.moveTo(-size * 0.78, size * 0.18);
+      ctx.lineTo(size * 0.78, size * 0.18);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 0.72);
+      ctx.lineTo(size * 0.3, -size * 0.24);
+      ctx.lineTo(0, size * 0.04);
+      ctx.lineTo(-size * 0.3, -size * 0.24);
       ctx.closePath();
       ctx.fill();
+
+      if (Math.sin(g.phase * 3.1) > 0.9) {
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 2);
+        ctx.lineTo(0, size * 2);
+        ctx.moveTo(-size * 2, 0);
+        ctx.lineTo(size * 2, 0);
+        ctx.stroke();
+      }
       ctx.restore();
     }
-    ctx.shadowBlur = 0;
-    ctx.globalCompositeOperation = "source-over";
+    ctx.restore();
   }
 
   private drawParticles() {
     const ctx = this.ctx;
+    ctx.save();
     ctx.globalCompositeOperation = "lighter";
     for (const part of this.particles) {
-      ctx.globalAlpha = Math.max(0, part.life / part.maxLife);
+      const ratio = Math.max(0, part.life / part.maxLife);
+      const size = part.size * (0.35 + ratio * 0.75);
+      const speed = Math.hypot(part.vx, part.vy);
+      ctx.globalAlpha = ratio;
       ctx.fillStyle = part.color;
       ctx.shadowColor = part.color;
       ctx.shadowBlur = 10;
+      if (speed > 150) {
+        ctx.strokeStyle = part.color;
+        ctx.lineWidth = size * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(part.x, part.y);
+        ctx.lineTo(part.x - part.vx * 0.025, part.y - part.vy * 0.025);
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.arc(part.x, part.y, part.size, 0, Math.PI * 2);
+      ctx.arc(part.x, part.y, size, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
-    ctx.shadowBlur = 0;
-    ctx.globalCompositeOperation = "source-over";
+    ctx.restore();
   }
 
   private drawTexts() {
@@ -1295,15 +1802,19 @@ export class GameEngine {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const t of this.texts) {
-      ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+      const ratio = Math.max(0, t.life / t.maxLife);
+      ctx.globalAlpha = ratio;
+      ctx.font = `800 ${t.size}px ui-monospace, SFMono-Regular, monospace`;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(2, 4, 12, 0.65)";
+      ctx.strokeText(t.text, t.x, t.y);
       ctx.fillStyle = t.color;
       ctx.shadowColor = t.color;
-      ctx.shadowBlur = 12;
-      ctx.font = `700 ${t.size}px ui-monospace, SFMono-Regular, monospace`;
+      ctx.shadowBlur = 14;
       ctx.fillText(t.text, t.x, t.y);
+      ctx.shadowBlur = 0;
     }
     ctx.globalAlpha = 1;
-    ctx.shadowBlur = 0;
     ctx.textAlign = "start";
   }
 }

@@ -52,6 +52,8 @@ Release builds are distributed as a signed APK via GitHub Releases (see `.github
 
 The APK is a Capacitor shell pointed at `https://crystal-land-eight.vercel.app` (via `CAPACITOR_SERVER_URL`, or the repo variable `APP_URL` in CI). Accounts, gems, and payments always live server-side.
 
+**If a phone says "App not installed":** uninstall any older Crystal Land build first (a build signed with a different key cannot be upgraded in place), then install again. The APK requires Android 7.0+ and is signed with JAR (v1), APK v2 and v3 schemes, so it installs on devices that only check JAR signatures.
+
 ## Run locally
 
 Requirements: Node 22+, bun, PostgreSQL (Neon) with `DATABASE_URL` in `.env`, and (optional) Razorpay keys for payments.

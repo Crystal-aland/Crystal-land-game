@@ -352,6 +352,23 @@ export function PlayScreen({
       </div>
 
       <div className="game-surface relative overflow-hidden rounded-2xl border border-fuchsia-300/15 shadow-[0_0_80px_-30px_rgba(255,70,210,0.5)]">
+        <div className="pointer-events-none absolute inset-0 z-[4] opacity-[0.06] [background-image:repeating-linear-gradient(0deg,rgba(255,255,255,0.85)_0px,transparent_1px,transparent_3px)]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-28 animate-scan bg-gradient-to-b from-transparent via-cyan-300/10 to-transparent" />
+        {[
+          "left-2 top-2 border-l-2 border-t-2",
+          "right-2 top-2 border-r-2 border-t-2",
+          "bottom-2 left-2 border-b-2 border-l-2",
+          "bottom-2 right-2 border-b-2 border-r-2",
+        ].map((corner) => (
+          <span
+            key={corner}
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute z-[6] size-5 rounded-[3px] border-fuchsia-300/40",
+              corner,
+            )}
+          />
+        ))}
         <div className="relative h-[calc(100dvh-18rem)] min-h-[300px] max-h-[820px] w-full sm:h-[calc(100dvh-17rem)] sm:min-h-[380px] md:h-[calc(100dvh-15rem)] md:min-h-[420px]">
           <canvas
             ref={canvasRef}
@@ -364,32 +381,50 @@ export function PlayScreen({
           {showStart && (
             <Overlay>
               <div className="animate-rise max-w-md text-center">
-                <div className="mx-auto -mt-2 w-fit animate-float">
-                  <ShipGlyph ship={ship} className="h-16" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/25 bg-emerald-400/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-200">
+                  <span className="size-1.5 animate-pulse rounded-full bg-emerald-300" /> Sector 01 · Ready
+                </span>
+
+                <div className="relative mx-auto mt-1 w-fit animate-float">
+                  <span className="absolute inset-0 -z-10 m-auto size-24 rounded-full bg-fuchsia-400/25 blur-2xl" />
+                  <ShipGlyph ship={ship} className="h-20 drop-shadow-[0_0_22px_rgba(255,70,210,0.55)]" />
                 </div>
-                <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-fuchsia-300/80">
-                  Arcade space shooter
-                </p>
-                <h2 className="mt-1 font-display text-3xl font-black tracking-tight sm:text-4xl">
-                  <span className="bg-gradient-to-r from-fuchsia-300 via-amber-200 to-emerald-300 bg-clip-text text-transparent text-glow">
+
+                <h2 className="mt-1 font-display text-4xl font-black tracking-tight sm:text-5xl">
+                  <span className="bg-gradient-to-r from-cyan-200 via-fuchsia-300 to-amber-200 bg-clip-text text-transparent text-glow">
                     CRYSTAL LAND
                   </span>
                 </h2>
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.28em] text-fuchsia-200/70">
+                  Survive the prism tides
+                </p>
 
                 <Button
                   onClick={() => void startRun()}
-                  className="mt-4 h-14 w-full max-w-xs rounded-xl bg-fuchsia-300 px-8 text-base font-semibold text-[#19021c] shadow-[0_0_40px_-8px_rgba(255,70,210,0.9)] hover:bg-fuchsia-200 sm:text-lg"
+                  className="mt-5 h-14 w-full max-w-xs rounded-xl bg-gradient-to-r from-fuchsia-300 via-pink-300 to-amber-200 px-8 text-base font-bold text-[#19021c] shadow-[0_0_46px_-8px_rgba(255,70,210,0.95)] ring-1 ring-white/40 transition-transform hover:scale-[1.02] hover:brightness-105 sm:text-lg"
                 >
                   <Play className="fill-current" /> Launch run
                 </Button>
-                <p className="mt-2 text-[11px] text-muted-foreground">
-                  High score {formatGems(bestScore)}
-                </p>
+
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-medium text-muted-foreground">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5">
+                    <Trophy className="size-3 text-amber-200" /> {formatGems(bestScore)} best
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5">
+                    <Zap className="size-3 text-cyan-200" /> Auto-fire
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5">
+                    <GemGlyph className="size-3 text-emerald-200" /> Collect gems
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5">
+                    <Shield className="size-3 text-fuchsia-200" /> {MAX_REVIVES} revives
+                  </span>
+                </div>
+
                 <BalanceList balances={balances} compact className="mt-2 flex-wrap justify-center" />
 
                 <p className="mx-auto mt-3 hidden max-w-sm text-sm leading-6 text-muted-foreground min-[380px]:block sm:mt-4">
-                  Auto-fire is always on. Fly through gems, clear waves, and bank everything you collect
-                  when the run ends.
+                  Fly through crystals, clear the waves, and bank every gem when the run ends.
                 </p>
 
                 <div className="mt-3 grid grid-cols-2 gap-2 text-left text-xs sm:mt-4">
@@ -674,20 +709,22 @@ function Hud({
   onMute: () => void;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-[#12041f]/85 via-[#12041f]/40 to-transparent p-2.5 sm:p-4">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-[#12041f]/90 via-[#12041f]/45 to-transparent p-2.5 sm:p-4">
       <div className="flex items-start gap-1.5 sm:gap-2">
-        <div className="rounded-lg border border-white/10 bg-black/35 px-2 py-1 backdrop-blur-sm sm:px-3 sm:py-1.5">
-          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-fuchsia-200/70 sm:text-[9px]">Score</p>
+        <div className="rounded-lg border border-fuchsia-300/20 bg-black/40 px-2 py-1 shadow-[0_0_18px_-6px_rgba(255,70,210,0.8)] backdrop-blur-sm sm:px-3 sm:py-1.5">
+          <p className="flex items-center gap-1 text-[8px] font-semibold uppercase tracking-[0.16em] text-fuchsia-200/70 sm:text-[9px]">
+            <span className="size-1 animate-pulse rounded-full bg-emerald-300" /> Score
+          </p>
           <p className="font-display text-base font-bold leading-tight tabular-nums sm:text-lg">
             {formatGems(hud.score)}
           </p>
         </div>
         <div className="rounded-lg border border-white/10 bg-black/35 px-2 py-1 backdrop-blur-sm sm:px-3 sm:py-1.5">
-          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-fuchsia-200/70 sm:text-[9px]">Wave</p>
+          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-cyan-200/70 sm:text-[9px]">Wave</p>
           <p className="font-display text-base font-bold leading-tight tabular-nums sm:text-lg">{hud.wave}</p>
         </div>
         <div className="rounded-lg border border-white/10 bg-black/35 px-2 py-1 backdrop-blur-sm sm:px-3 sm:py-1.5">
-          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-fuchsia-200/70 sm:text-[9px]">Gems</p>
+          <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-emerald-200/70 sm:text-[9px]">Gems</p>
           <p className="flex items-center gap-1 font-display text-base font-bold leading-tight tabular-nums text-emerald-200 sm:text-lg">
             <GemGlyph className="size-3" /> {hud.gemsCollected}
           </p>
