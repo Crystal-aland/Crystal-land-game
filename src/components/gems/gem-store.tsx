@@ -51,6 +51,20 @@ interface RazorpayInstance {
 
 type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayInstance;
 
+const RAZORPAY_CHECKOUT_CONFIG = {
+  display: {
+    blocks: {
+      upi_first: {
+        name: "Pay with UPI",
+        instruments: [{ method: "upi" }],
+      },
+    },
+    hide: [{ method: "paylater" }],
+    sequence: ["block.upi_first"],
+    preferences: { show_default_blocks: true },
+  },
+};
+
 let scriptPromise: Promise<void> | null = null;
 
 function loadRazorpay(): Promise<void> {
@@ -222,6 +236,7 @@ export function GemStore({
         description: `${data.gems} ${pack.color} gems — ${data.packName}`,
         order_id: data.orderId,
         prefill: data.prefill,
+        config: RAZORPAY_CHECKOUT_CONFIG,
         theme: { color: "#ff46d2" },
         handler: (response: RazorpayResponse) => {
           void confirmPayment(data.purchaseId as string, pack, response);
@@ -261,7 +276,8 @@ export function GemStore({
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-fuchsia-300/80">Gem store</p>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">Fuel the next upgrade</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Buy gems with Razorpay. Every pack is a one-time purchase you can buy again.
+            Buy gems with Razorpay using UPI, cards or netbanking. Every pack is a one-time purchase you can buy
+            again.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -502,7 +518,7 @@ export function GemStore({
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li className="flex gap-2.5">
                 <Lock className="mt-0.5 size-4 shrink-0 text-fuchsia-300/80" />
-                Payments are handled by Razorpay. Card details never touch Crystal Land.
+                Payments are handled by Razorpay. Pay by UPI, card or netbanking — details never touch Crystal Land.
               </li>
               <li className="flex gap-2.5">
                 <Check className="mt-0.5 size-4 shrink-0 text-emerald-300/80" />
