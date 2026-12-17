@@ -24,7 +24,7 @@
 - **Game over:** score, wave, gems collected, gems earned and high-score status are submitted to the server, which validates and rewards the run.
 
 ### Juice
-- Canvas renderer at device pixel ratio, parallax starfield, additive particle explosions, screen shake, hit flashes, engine trails, floating score text.
+- Canvas renderer at device pixel ratio, baked nebula backdrop, perspective grid, motion-streak starfield, additive particle explosions, shockwave rings, screen shake, hit flashes, twin engine trails, floating score text.
 - WebAudio-synthesised shoot / hit / explosion / pickup / hurt sounds, with a mute toggle persisted locally.
 - Respects `prefers-reduced-motion` (no shake, reduced particles).
 
@@ -58,8 +58,8 @@ Three gem colours (white, black, green), each with its own balance and uses. Eve
 | Colour | Pack | Price (INR) | Gems |
 | --- | --- | --- | --- |
 | White | White 500 | ₹500 | 500 |
-| White | White 1,500 | ₹1,500 | 1,500 |
-| White | White 3,000 | ₹3,000 | 3,000 |
+| White | White 1,000 | ₹1,000 | 1,000 |
+| White | White 2,000 | ₹2,000 | 2,000 |
 | Black | Black 500 | ₹500 | 500 |
 | Black | Black 1,000 | ₹1,000 | 1,000 |
 | Black | Black 2,000 | ₹2,000 | 2,000 |
@@ -104,7 +104,7 @@ All player tables key on `user_id` (text, FK to `user.id`, cascade where the use
 2. **Hangar / dashboard** — balance, high score, selected ship, quick actions, recent runs, leaderboard teaser.
 3. **Play** — full game canvas with HUD, pause, game over, revive and score submission.
 4. **Shop** — upgrade tracks and ships, affordability states, live balance updates.
-5. **Gem Store** — six packs, Razorpay checkout, purchase result state, purchase history.
+5. **Gem Store** — eight packs, Razorpay checkout (UPI first, no Pay Later), purchase result state, purchase history.
 6. **Leaderboard** — global top scores, current player highlighted.
 7. **Auth** — sign in / sign up split layout with brand art.
 8. **Account** — profile, balance, sign out, delete-account guidance.

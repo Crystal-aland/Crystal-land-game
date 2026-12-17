@@ -70,7 +70,7 @@ Useful scripts:
 bun run typecheck        # TypeScript check
 bun run android:sync     # sync Capacitor shell with android/
 bun run android:build    # build signed APK -> dist/crystal-land-android.apk
-bun run android:release v1.0.4   # upload APK to GitHub Releases (needs GH_TOKEN + GH_REPO)
+bun run android:release v1.0.8   # upload APK to GitHub Releases (needs GH_TOKEN + GH_REPO)
 ```
 
 Key env vars (see `.env`): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `NEXT_PUBLIC_TELEGRAM_USERNAME` / `NEXT_PUBLIC_TELEGRAM_URL`, `CAPACITOR_SERVER_URL`.
