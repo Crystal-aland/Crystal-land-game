@@ -271,6 +271,14 @@ export const GEM_PACKS: GemPack[] = [
     tagline: "Stock the whole hangar",
   },
   {
+    id: "white_4000",
+    color: "white",
+    name: "4,000 White Gems",
+    gems: 4000,
+    amountPaise: 400000,
+    tagline: "The full white vault",
+  },
+  {
     id: "black_500",
     color: "black",
     name: "500 Black Gems",

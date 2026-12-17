@@ -60,6 +60,7 @@ Three gem colours (white, black, green), each with its own balance and uses. Eve
 | White | White 500 | ₹500 | 500 |
 | White | White 1,000 | ₹1,000 | 1,000 |
 | White | White 2,000 | ₹2,000 | 2,000 |
+| White | White 4,000 | ₹4,000 | 4,000 |
 | Black | Black 500 | ₹500 | 500 |
 | Black | Black 1,000 | ₹1,000 | 1,000 |
 | Black | Black 2,000 | ₹2,000 | 2,000 |
@@ -104,7 +105,7 @@ All player tables key on `user_id` (text, FK to `user.id`, cascade where the use
 2. **Hangar / dashboard** — balance, high score, selected ship, quick actions, recent runs, leaderboard teaser.
 3. **Play** — full game canvas with HUD, pause, game over, revive and score submission.
 4. **Shop** — upgrade tracks and ships, affordability states, live balance updates.
-5. **Gem Store** — eight packs, Razorpay checkout (UPI first, no Pay Later), purchase result state, purchase history.
+5. **Gem Store** — nine packs, Razorpay checkout (UPI first, no Pay Later), purchase result state, purchase history.
 6. **Leaderboard** — global top scores, current player highlighted.
 7. **Auth** — sign in / sign up split layout with brand art.
 8. **Account** — profile, balance, sign out, delete-account guidance.
