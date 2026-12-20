@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getSession } from "@/lib/session";
 import { ensureProfile, getPurchaseHistory } from "@/lib/game/economy";
+import { reconcilePendingPurchases } from "@/lib/payments";
 import { GemStore, type PurchaseHistoryItem } from "@/components/gems/gem-store";
 
 export const metadata: Metadata = {
@@ -10,6 +11,9 @@ export const metadata: Metadata = {
 export default async function GemsPage() {
   const session = await getSession();
   if (!session) return null;
+
+  await reconcilePendingPurchases(session.user.id).catch(() => undefined);
+
   const [profile, purchases] = await Promise.all([
     ensureProfile(session.user.id),
     getPurchaseHistory(session.user.id),

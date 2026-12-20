@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   gemTransactions,
@@ -8,6 +8,7 @@ import {
   type Purchase,
 } from "@/lib/schema/game";
 import { GEM_PACK_BY_ID, type GemColor } from "@/lib/game/config";
+import { listPaymentsForOrder } from "@/lib/razorpay";
 
 export interface FulfillResult {
   ok: boolean;
@@ -142,4 +143,61 @@ export async function fulfillPurchase(
       balance: profile[balanceField(color)],
     };
   });
+}
+
+/**
+ * Re-checks unfinished purchases against Razorpay and settles them.
+ * A "created" row is only ever resolved from the provider's own payment list,
+ * so a cancelled checkout can never be credited and a paid one self-heals.
+ */
+export async function reconcilePendingPurchases(userId: string): Promise<void> {
+  const pending = await db
+    .select()
+    .from(purchases)
+    .where(and(eq(purchases.userId, userId), inArray(purchases.status, ["created", "failed"])))
+    .orderBy(desc(purchases.createdAt))
+    .limit(5);
+
+  const releasable = pending
+    .filter(
+      (purchase) =>
+        Boolean(purchase.providerRef) &&
+        purchase.createdAt instanceof Date &&
+        Date.now() - purchase.createdAt.getTime() > 60 * 1000,
+    )
+    .slice(0, 3);
+
+  await Promise.allSettled(
+    releasable.map(async (purchase) => {
+      try {
+        const payments = await listPaymentsForOrder(purchase.providerRef as string);
+        const captured = payments.find(
+          (payment) =>
+            payment.status === "captured" &&
+            payment.amount === purchase.amount &&
+            payment.currency === "INR",
+        );
+
+        if (captured) {
+          await fulfillPurchase(purchase.id, {
+            paymentId: captured.id,
+            method: captured.method,
+          });
+          return;
+        }
+
+        const settledFailure = payments.some((payment) => payment.status === "failed");
+        const abandoned = payments.length === 0;
+        if (purchase.status === "created" && (settledFailure || abandoned)) {
+          await markPurchaseFailed(purchase.id);
+        }
+      } catch (error) {
+        console.error(
+          "[payments] reconcile failed",
+          purchase.id,
+          error instanceof Error ? error.message : error,
+        );
+      }
+    }),
+  );
 }

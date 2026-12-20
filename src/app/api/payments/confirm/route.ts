@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -7,7 +8,7 @@ import {
   fulfillPurchase,
   markPurchaseFailed,
 } from "@/lib/payments";
-import { getRazorpayPayment } from "@/lib/razorpay";
+import { getRazorpayPayment, type RazorpayPayment } from "@/lib/razorpay";
 import { rateLimitRequest, readJsonBody } from "@/lib/security";
 
 export const runtime = "nodejs";
@@ -17,8 +18,39 @@ const bodySchema = z
     purchaseId: z.string().uuid(),
     razorpay_payment_id: z.string().min(1).max(120),
     razorpay_order_id: z.string().min(1).max(120),
+    razorpay_signature: z.string().min(1).max(256).optional(),
   })
   .strict();
+
+function signatureMatches(orderId: string, paymentId: string, signature: string, secret: string) {
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(`${orderId}|${paymentId}`)
+    .digest("hex");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+async function readCapturedPayment(
+  paymentId: string,
+  purchase: { providerRef: string | null; amount: number },
+): Promise<{ payment: RazorpayPayment | null; mismatch: boolean }> {
+  let payment: RazorpayPayment | null = null;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    payment = await getRazorpayPayment(paymentId);
+    const belongsToOrder =
+      payment.order_id === purchase.providerRef &&
+      payment.amount === purchase.amount &&
+      payment.currency === "INR";
+    if (!belongsToOrder) return { payment, mismatch: true };
+    if (payment.status === "captured") return { payment, mismatch: false };
+    if (payment.status === "failed") return { payment, mismatch: false };
+    // UPI/authorised payments can take a moment to be captured — wait briefly.
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+  }
+  return { payment, mismatch: false };
+}
 
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -49,25 +81,48 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Payment does not match this order." }, { status: 400 });
   }
 
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (
+    keySecret &&
+    parsed.data.razorpay_signature &&
+    !signatureMatches(
+      parsed.data.razorpay_order_id,
+      parsed.data.razorpay_payment_id,
+      parsed.data.razorpay_signature,
+      keySecret,
+    )
+  ) {
+    return NextResponse.json({ error: "Payment signature is invalid." }, { status: 400 });
+  }
+
   try {
-    const payment = await getRazorpayPayment(parsed.data.razorpay_payment_id);
-    if (
-      payment.order_id !== purchase.providerRef ||
-      payment.amount !== purchase.amount ||
-      payment.currency !== "INR" ||
-      payment.status !== "captured"
-    ) {
-      console.error("[payments] confirmation rejected", purchase.id, payment.status);
-      if (payment.status === "failed") {
-        await markPurchaseFailed(purchase.id);
-        return NextResponse.json(
-          { error: "Payment failed. No gems were added.", gemsAdded: 0 },
-          { status: 400 },
-        );
-      }
+    const { payment, mismatch } = await readCapturedPayment(
+      parsed.data.razorpay_payment_id,
+      purchase,
+    );
+    if (!payment) {
+      return NextResponse.json({ error: "Payment not found." }, { status: 400 });
+    }
+    if (mismatch) {
+      console.error("[payments] confirmation rejected — order/amount mismatch", purchase.id);
+      return NextResponse.json({ error: "Payment does not match this order." }, { status: 400 });
+    }
+    if (payment.status === "failed") {
+      await markPurchaseFailed(purchase.id);
       return NextResponse.json(
-        { error: "Payment is not captured yet. If money left your account, it will settle shortly." },
+        { error: "Payment failed. No gems were added.", gemsAdded: 0 },
         { status: 400 },
+      );
+    }
+    if (payment.status !== "captured") {
+      console.error("[payments] confirmation pending", purchase.id, payment.status);
+      return NextResponse.json(
+        {
+          error:
+            "Payment is still processing. Gems appear automatically once your bank confirms it — no need to pay again.",
+          pending: true,
+        },
+        { status: 202 },
       );
     }
 

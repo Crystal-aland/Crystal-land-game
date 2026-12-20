@@ -20,6 +20,12 @@ export interface RazorpayPayment {
   created_at?: number;
 }
 
+export interface RazorpayPaymentList {
+  entity: string;
+  count: number;
+  items: RazorpayPayment[];
+}
+
 function authHeader(): string {
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -80,6 +86,13 @@ export async function createRazorpayOrder(input: {
 
 export async function getRazorpayPayment(paymentId: string): Promise<RazorpayPayment> {
   return razorpayFetch<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}`);
+}
+
+export async function listPaymentsForOrder(orderId: string): Promise<RazorpayPayment[]> {
+  const result = await razorpayFetch<RazorpayPaymentList>(
+    `/orders/${encodeURIComponent(orderId)}/payments`,
+  );
+  return result.items ?? [];
 }
 
 export function getPublicRazorpayKeyId(): string | null {

@@ -96,6 +96,7 @@ export async function POST(request: Request) {
       amount: order.amount,
       currency: order.currency,
       keyId,
+      mode: keyId.startsWith("rzp_live_") ? "live" : "test",
       packName: pack.name,
       gems: pack.gems,
       color: pack.color,

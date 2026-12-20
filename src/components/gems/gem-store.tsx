@@ -57,16 +57,6 @@ const RAZORPAY_CHECKOUT_DISPLAY = {
   hide: [{ method: "paylater" }, { method: "emi" }, { method: "cardless_emi" }],
 };
 
-const RAZORPAY_METHODS = {
-  upi: true,
-  card: true,
-  netbanking: true,
-  wallet: true,
-  emi: false,
-  cardless_emi: false,
-  paylater: false,
-};
-
 let scriptPromise: Promise<void> | null = null;
 
 function loadRazorpay(): Promise<void> {
@@ -160,26 +150,40 @@ export function GemStore({
           purchaseId,
           razorpay_payment_id: response.razorpay_payment_id,
           razorpay_order_id: response.razorpay_order_id,
+          razorpay_signature: response.razorpay_signature,
         }),
       });
       const data = (await res.json()) as {
         balance?: number;
         gems?: number;
         color?: GemColor;
+        pending?: boolean;
         error?: string;
       };
+
+      if (res.status === 202 || data.pending) {
+        setError(
+          data.error ??
+            "Payment is still processing. Gems appear automatically once your bank confirms it — no need to pay again.",
+        );
+        router.refresh();
+        return;
+      }
+
       if (!res.ok) {
         setError(
           data.error ??
             "We could not confirm the payment yet. If you were charged, the gems will arrive automatically.",
         );
+        router.refresh();
         return;
       }
+
       const color = data.color ?? pack.color;
+      const credited = data.gems ?? pack.gems;
       if (typeof data.balance === "number") {
         setBalances((current) => ({ ...current, [color]: data.balance as number }));
       }
-      const credited = data.gems ?? pack.gems;
       setSuccess({ packName: pack.name, gems: credited, color });
       toast.success(`${credited} ${color} gems added to your account.`);
       router.refresh();
@@ -214,6 +218,7 @@ export function GemStore({
         packName?: string;
         gems?: number;
         prefill?: { name: string; email: string };
+        mode?: "test" | "live";
         error?: string;
       };
 
@@ -223,12 +228,22 @@ export function GemStore({
         return;
       }
 
+      if (data.mode === "test") {
+        toast.message("Test mode", {
+          description:
+            "Payments are in Razorpay test mode. Use UPI ID success@razorpay — real Google Pay and bank apps will not complete.",
+          duration: 8000,
+        });
+      }
+
       const RazorpayCtor = (window as Window & { Razorpay?: RazorpayConstructor }).Razorpay;
       if (!RazorpayCtor) {
         setError("Checkout did not load. Disable any script blocker and try again.");
         setPendingPack(null);
         return;
       }
+
+      let settled = false;
 
       const razorpay = new RazorpayCtor({
         key: data.keyId,
@@ -239,21 +254,32 @@ export function GemStore({
         order_id: data.orderId,
         prefill: data.prefill,
         config: { display: RAZORPAY_CHECKOUT_DISPLAY },
-        method: RAZORPAY_METHODS,
         webview_intent: true,
         theme: { color: "#ff46d2" },
         handler: (response: RazorpayResponse) => {
+          settled = true;
           void confirmPayment(data.purchaseId as string, pack, response);
         },
         modal: {
           ondismiss: () => {
             setPendingPack(null);
             setConfirming(false);
+            if (settled) return;
+            const purchaseId = data.purchaseId as string;
+            const orderId = data.orderId as string;
+            void fetch("/api/payments/fail", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ purchaseId, razorpay_order_id: orderId }),
+            })
+              .catch(() => undefined)
+              .finally(() => router.refresh());
           },
         },
       });
 
       razorpay.on("payment.failed", (response) => {
+        settled = true;
         const detail = response.error?.description?.trim();
         void reportFailure(
           data.purchaseId as string,
@@ -489,11 +515,17 @@ export function GemStore({
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-semibold tabular-nums">{formatINR(item.amount)}</p>
-                      <GemAmount
-                        color={color}
-                        amount={`+${formatGems(item.gems)}`}
-                        className="justify-end text-xs"
-                      />
+                      {paid ? (
+                        <GemAmount
+                          color={color}
+                          amount={`+${formatGems(item.gems)}`}
+                          className="justify-end text-xs"
+                        />
+                      ) : (
+                        <p className="text-xs text-muted-foreground">
+                          {pending ? "Awaiting payment" : "Not charged"}
+                        </p>
+                      )}
                     </div>
                     <span
                       className={cn(
@@ -505,7 +537,7 @@ export function GemStore({
                             : "border-white/15 bg-white/[0.04] text-muted-foreground",
                       )}
                     >
-                      {paid ? "Paid" : pending ? "Pending" : item.status}
+                      {paid ? "Paid" : pending ? "Pending" : "Cancelled"}
                     </span>
                   </li>
                 );
