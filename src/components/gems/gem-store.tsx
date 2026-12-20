@@ -55,16 +55,18 @@ type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayIns
 
 const RAZORPAY_CHECKOUT_CONFIG = {
   display: {
-    blocks: {
-      upi_first: {
-        name: "Pay with UPI",
-        instruments: [{ method: "upi" }],
-      },
-    },
-    hide: [{ method: "paylater" }],
-    sequence: ["block.upi_first"],
-    preferences: { show_default_blocks: true },
+    hide: [{ method: "paylater" }, { method: "emi" }, { method: "cardless_emi" }],
   },
+  method: {
+    upi: true,
+    card: true,
+    netbanking: true,
+    wallet: true,
+    emi: false,
+    cardless_emi: false,
+    paylater: false,
+  },
+  webview_intent: true,
 };
 
 let scriptPromise: Promise<void> | null = null;
