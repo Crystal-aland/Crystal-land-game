@@ -48,6 +48,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Payments are not configured yet." }, { status: 503 });
   }
 
+  // Until live API keys are configured, Razorpay checkout would only run in
+  // test mode. UPI QR + UTR claim is the sole purchase path in that state.
+  if (getRazorpayMode() !== "live") {
+    return NextResponse.json(
+      { error: "Card/UPI checkout is temporarily unavailable. Use the UPI QR option to buy gems." },
+      { status: 503 },
+    );
+  }
+
   let purchaseId: string | null = null;
 
   try {

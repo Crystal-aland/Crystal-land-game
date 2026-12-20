@@ -17,15 +17,20 @@ import {
 } from "@/components/ui/dialog";
 import { buildUpiUri, RAZORPAY_UPI_NAME, RAZORPAY_UPI_VPA } from "@/lib/pay-link";
 import { formatINR } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export function UpiQrDialog({
   packId,
   packName,
   amountPaise,
+  triggerLabel = "Pay by UPI",
+  triggerClassName,
 }: {
   packId: string;
   packName: string;
   amountPaise: number;
+  triggerLabel?: string;
+  triggerClassName?: string;
 }) {
   const router = useRouter();
   const [utr, setUtr] = useState("");
@@ -81,9 +86,9 @@ export function UpiQrDialog({
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 rounded-lg border-white/15 bg-white/[0.03]"
+          className={cn("h-9 rounded-lg border-white/15 bg-white/[0.03]", triggerClassName)}
         >
-          <QrCode className="size-3.5" /> UPI QR
+          <QrCode className="size-3.5" /> {triggerLabel}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-sm">

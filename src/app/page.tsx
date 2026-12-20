@@ -356,8 +356,7 @@ export default async function Home() {
             </div>
             <p className="mt-4 text-center text-xs text-muted-foreground">
               White, black and green gems each unlock different upgrades and ships. Every gem is
-              worth ₹1. Secure checkout by Razorpay; gems are added after payment is captured and
-              verified.
+              worth ₹1. Pay securely by UPI; gems are added once the transfer is verified.
             </p>
           </div>
         </section>
@@ -398,7 +397,7 @@ export default async function Home() {
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6">
           <BrandLink />
           <p className="text-xs text-muted-foreground">
-            A crystal arcade shooter with a gem economy. Payments secured by Razorpay.
+            A crystal arcade shooter with a gem economy. Secure UPI payments.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground">
             <Link href="/auth/sign-in" className="hover:text-foreground">Sign in</Link>
