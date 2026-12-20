@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getSession } from "@/lib/session";
 import { ensureProfile, getPurchaseHistory } from "@/lib/game/economy";
 import { reconcilePendingPurchases } from "@/lib/payments";
+import { getPublicRazorpayKeyId } from "@/lib/razorpay";
 import { GemStore, type PurchaseHistoryItem } from "@/components/gems/gem-store";
 
 export const metadata: Metadata = {
@@ -32,6 +33,9 @@ export default async function GemsPage() {
     createdAt: purchase.createdAt,
   }));
 
+  const keyId = getPublicRazorpayKeyId();
+  const paymentMode: "test" | "live" = keyId?.startsWith("rzp_live_") ? "live" : "test";
+
   return (
     <GemStore
       initialBalances={{
@@ -40,6 +44,7 @@ export default async function GemsPage() {
         green: profile.greenGems,
       }}
       history={history}
+      paymentMode={paymentMode}
     />
   );
 }

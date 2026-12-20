@@ -79,6 +79,7 @@ export async function createRazorpayOrder(input: {
       amount: input.amountPaise,
       currency: "INR",
       receipt: input.receipt,
+      payment_capture: 1,
       notes: input.notes,
     }),
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -57,6 +57,17 @@ const RAZORPAY_CHECKOUT_DISPLAY = {
   hide: [{ method: "paylater" }, { method: "emi" }, { method: "cardless_emi" }],
 };
 
+const RAZORPAY_METHODS = {
+  upi: true,
+  upi_intent: true,
+  card: true,
+  netbanking: true,
+  wallet: true,
+  emi: false,
+  cardless_emi: false,
+  paylater: false,
+};
+
 let scriptPromise: Promise<void> | null = null;
 
 function loadRazorpay(): Promise<void> {
@@ -102,9 +113,11 @@ function toGemColor(value: string): GemColor {
 export function GemStore({
   initialBalances,
   history,
+  paymentMode = "test",
 }: {
   initialBalances: GemBalances;
   history: PurchaseHistoryItem[];
+  paymentMode?: "test" | "live";
 }) {
   const router = useRouter();
   const [balances, setBalances] = useState(initialBalances);
@@ -117,22 +130,93 @@ export function GemStore({
     color: GemColor;
   } | null>(null);
 
+  useEffect(() => {
+    // After router.refresh() the server sends authoritative balances; keep the
+    // client in sync so a confirmed payment is visible without a hard reload.
+    setBalances(initialBalances);
+  }, [initialBalances.white, initialBalances.black, initialBalances.green]);
+
   const busy = pendingPack !== null || confirming;
 
   async function reportFailure(purchaseId: string, orderId: string, message: string) {
     setError(message);
     setSuccess(null);
     try {
-      await fetch("/api/payments/fail", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ purchaseId, razorpay_order_id: orderId }),
-      });
+      const status = (await fetch(
+        `/api/payments/status?purchaseId=${encodeURIComponent(purchaseId)}`,
+        { cache: "no-store" },
+      ).then((r) => r.json())) as {
+        status?: string;
+        balance?: number | null;
+        gems?: number | null;
+        color?: GemColor | null;
+      };
+
+      if (status.status === "paid") {
+        // The provider captured it despite the error callback — credit now.
+        setError(null);
+        toast.success("Payment confirmed — gems added to your account.");
+        return;
+      }
+
+      if (status.status === "failed") {
+        await fetch("/api/payments/fail", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ purchaseId, razorpay_order_id: orderId }),
+        });
+      }
     } catch {
-      // The payment is still uncredited; the webhook will not fulfil an unpaid order.
+      // Leave it pending; the gems page reconciles against the provider.
     } finally {
       router.refresh();
     }
+  }
+
+  function applyPaid(pack: GemPack, data: { balance?: number | null; gems?: number | null; color?: GemColor | null }) {
+    const color = data.color ?? pack.color;
+    const credited = data.gems ?? pack.gems;
+    if (typeof data.balance === "number") {
+      setBalances((current) => ({ ...current, [color]: data.balance as number }));
+    }
+    setSuccess({ packName: pack.name, gems: credited, color });
+    toast.success(`${credited} ${color} gems added to your account.`);
+  }
+
+  async function waitForProviderConfirmation(purchaseId: string, pack: GemPack) {
+    // The UPI app / bank is the authority. Poll until Razorpay reports the
+    // payment as captured; only then are gems shown as added.
+    const deadline = Date.now() + 90_000;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      try {
+        const res = await fetch(`/api/payments/status?purchaseId=${encodeURIComponent(purchaseId)}`, {
+          cache: "no-store",
+        });
+        const data = (await res.json()) as {
+          status?: "paid" | "pending" | "failed";
+          balance?: number | null;
+          gems?: number | null;
+          color?: GemColor | null;
+        };
+        if (data.status === "paid") {
+          applyPaid(pack, data);
+          router.refresh();
+          return;
+        }
+        if (data.status === "failed") {
+          setError("Payment failed. No gems were added — you can try again.");
+          router.refresh();
+          return;
+        }
+      } catch {
+        // keep polling until the deadline
+      }
+    }
+    setError(
+      "We are still waiting for your bank to confirm the payment. Gems appear automatically once it clears — no need to pay again.",
+    );
+    router.refresh();
   }
 
   async function confirmPayment(
@@ -161,31 +245,22 @@ export function GemStore({
         error?: string;
       };
 
-      if (res.status === 202 || data.pending) {
-        setError(
-          data.error ??
-            "Payment is still processing. Gems appear automatically once your bank confirms it — no need to pay again.",
-        );
+      if (res.ok && !data.pending) {
+        applyPaid(pack, data);
         router.refresh();
         return;
       }
 
-      if (!res.ok) {
-        setError(
-          data.error ??
-            "We could not confirm the payment yet. If you were charged, the gems will arrive automatically.",
-        );
-        router.refresh();
+      if (data.pending || res.status === 202) {
+        // Payment is authorised but not captured yet — wait for the provider.
+        await waitForProviderConfirmation(purchaseId, pack);
         return;
       }
 
-      const color = data.color ?? pack.color;
-      const credited = data.gems ?? pack.gems;
-      if (typeof data.balance === "number") {
-        setBalances((current) => ({ ...current, [color]: data.balance as number }));
-      }
-      setSuccess({ packName: pack.name, gems: credited, color });
-      toast.success(`${credited} ${color} gems added to your account.`);
+      setError(
+        data.error ??
+          "We could not confirm the payment yet. If you were charged, the gems will arrive automatically.",
+      );
       router.refresh();
     } catch {
       setError(
@@ -228,14 +303,6 @@ export function GemStore({
         return;
       }
 
-      if (data.mode === "test") {
-        toast.message("Test mode", {
-          description:
-            "Payments are in Razorpay test mode. Use UPI ID success@razorpay — real Google Pay and bank apps will not complete.",
-          duration: 8000,
-        });
-      }
-
       const RazorpayCtor = (window as Window & { Razorpay?: RazorpayConstructor }).Razorpay;
       if (!RazorpayCtor) {
         setError("Checkout did not load. Disable any script blocker and try again.");
@@ -254,6 +321,7 @@ export function GemStore({
         order_id: data.orderId,
         prefill: data.prefill,
         config: { display: RAZORPAY_CHECKOUT_DISPLAY },
+        method: RAZORPAY_METHODS,
         webview_intent: true,
         theme: { color: "#ff46d2" },
         handler: (response: RazorpayResponse) => {
@@ -265,15 +333,36 @@ export function GemStore({
             setPendingPack(null);
             setConfirming(false);
             if (settled) return;
+            // The sheet can close while the UPI app is still confirming.
+            // Never assume failure — ask the provider what actually happened.
             const purchaseId = data.purchaseId as string;
-            const orderId = data.orderId as string;
-            void fetch("/api/payments/fail", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ purchaseId, razorpay_order_id: orderId }),
-            })
-              .catch(() => undefined)
-              .finally(() => router.refresh());
+            void (async () => {
+              try {
+                const status = await fetch(
+                  `/api/payments/status?purchaseId=${encodeURIComponent(purchaseId)}`,
+                  { cache: "no-store" },
+                ).then((r) => r.json() as Promise<{ status?: string; attempts?: number | null }>);
+                if (status.status === "paid") {
+                  setError(null);
+                  toast.success("Payment confirmed — gems added to your account.");
+                  router.refresh();
+                  return;
+                }
+                if (status.status === "failed" || status.attempts === 0) {
+                  setError("Checkout closed — no payment was made and no gems were added.");
+                  return;
+                }
+                if (status.status === "pending") {
+                  setError(
+                    "We are waiting for your bank to confirm this payment. If it went through, gems appear automatically.",
+                  );
+                }
+              } catch {
+                // Leave the row pending; the gems page reconciles on load.
+              } finally {
+                router.refresh();
+              }
+            })();
           },
         },
       });
@@ -360,6 +449,19 @@ export function GemStore({
         <GemGlyph className="size-3.5 text-fuchsia-300" />
         Each colour funds different upgrades and ships. Every gem is worth ₹1.
       </div>
+
+      {paymentMode === "test" && (
+        <div
+          role="note"
+          className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-xs text-amber-100"
+        >
+          <p className="font-semibold">Test mode — no real money is charged.</p>
+          <p className="mt-1 text-amber-100/80">
+            Use UPI ID <span className="font-mono">success@razorpay</span> at checkout. Real Google Pay, PhonePe or
+            bank apps cannot finish a test payment and will show a “UPI ID is not valid” style error.
+          </p>
+        </div>
+      )}
 
       <div className="space-y-8">
         {GEM_COLORS.map((color) => {
@@ -468,7 +570,7 @@ export function GemStore({
 
       {confirming && (
         <p className="flex items-center justify-center gap-2 text-sm text-fuchsia-200" role="status">
-          <Loader2 className="animate-spin" /> Confirming your payment…
+          <Loader2 className="animate-spin" /> Waiting for your bank to confirm the payment…
         </p>
       )}
 

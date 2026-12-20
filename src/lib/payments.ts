@@ -145,10 +145,70 @@ export async function fulfillPurchase(
   });
 }
 
+export interface SyncPurchaseResult {
+  status: "paid" | "pending" | "failed";
+  gems?: number;
+  color?: GemColor;
+  balance?: number;
+  alreadyPaid?: boolean;
+  attempts?: number;
+}
+
+/**
+ * The single source of truth for "did this purchase actually get paid?".
+ * Gems are only granted when Razorpay reports the matching payment as
+ * captured — never because the checkout closed, the app was dismissed, or a
+ * browser callback fired before the UPI app confirmed.
+ */
+export async function syncPurchaseWithProvider(purchase: Purchase): Promise<SyncPurchaseResult> {
+  if (purchase.status === "paid") {
+    return {
+      status: "paid",
+      alreadyPaid: true,
+      gems: purchase.gems,
+      color: resolvePurchaseColor(purchase),
+    };
+  }
+
+  if (!purchase.providerRef) {
+    return { status: "pending" };
+  }
+
+  const payments = await listPaymentsForOrder(purchase.providerRef);
+
+  const captured = payments.find(
+    (payment) =>
+      payment.status === "captured" &&
+      payment.amount === purchase.amount &&
+      payment.currency === "INR",
+  );
+  if (captured) {
+    const result = await fulfillPurchase(purchase.id, {
+      paymentId: captured.id,
+      method: captured.method,
+    });
+    if (!result.ok) return { status: "pending" };
+    return {
+      status: "paid",
+      gems: result.gems ?? purchase.gems,
+      color: result.color ?? resolvePurchaseColor(purchase),
+      balance: result.balance,
+      alreadyPaid: result.alreadyPaid,
+    };
+  }
+
+  if (payments.length > 0 && payments.every((payment) => payment.status === "failed")) {
+    await markPurchaseFailed(purchase.id);
+    return { status: "failed" };
+  }
+
+  return { status: "pending", attempts: payments.length };
+}
+
 /**
  * Re-checks unfinished purchases against Razorpay and settles them.
- * A "created" row is only ever resolved from the provider's own payment list,
- * so a cancelled checkout can never be credited and a paid one self-heals.
+ * Resolution only ever comes from the provider's payment list, so a cancelled
+ * checkout cannot be credited and a paid one self-heals.
  */
 export async function reconcilePendingPurchases(userId: string): Promise<void> {
   const pending = await db
@@ -170,25 +230,12 @@ export async function reconcilePendingPurchases(userId: string): Promise<void> {
   await Promise.allSettled(
     releasable.map(async (purchase) => {
       try {
-        const payments = await listPaymentsForOrder(purchase.providerRef as string);
-        const captured = payments.find(
-          (payment) =>
-            payment.status === "captured" &&
-            payment.amount === purchase.amount &&
-            payment.currency === "INR",
-        );
-
-        if (captured) {
-          await fulfillPurchase(purchase.id, {
-            paymentId: captured.id,
-            method: captured.method,
-          });
-          return;
-        }
-
-        const settledFailure = payments.some((payment) => payment.status === "failed");
-        const abandoned = payments.length === 0;
-        if (purchase.status === "created" && (settledFailure || abandoned)) {
+        const result = await syncPurchaseWithProvider(purchase);
+        if (result.status !== "pending") return;
+        // No captured payment and the order is old: treat as abandoned so it
+        // stops showing as "Pending" forever. Gems are never granted here.
+        const ageMs = purchase.createdAt instanceof Date ? Date.now() - purchase.createdAt.getTime() : 0;
+        if (purchase.status === "created" && ageMs > 24 * 60 * 60 * 1000) {
           await markPurchaseFailed(purchase.id);
         }
       } catch (error) {
