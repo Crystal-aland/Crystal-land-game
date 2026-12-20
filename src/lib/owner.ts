@@ -1,4 +1,4 @@
-const DEFAULT_OWNER_EMAILS = ["noddy9274@gmail.com"];
+const DEFAULT_OWNER_EMAILS = ["lahrinikita9@gmail.com"];
 
 function ownerEmails(): string[] {
   const configured = (process.env.OWNER_EMAILS ?? "")
