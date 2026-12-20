@@ -9,6 +9,7 @@ import {
   LogOut,
   Send,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Trophy,
   UserRound,
@@ -32,10 +33,12 @@ export function AccountMenu({
   name,
   email,
   gems,
+  isOwner = false,
 }: {
   name: string;
   email: string;
   gems: number;
+  isOwner?: boolean;
 }) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -114,6 +117,13 @@ export function AccountMenu({
               <UserRound /> Account
             </Link>
           </DropdownMenuItem>
+          {isOwner && (
+            <DropdownMenuItem asChild>
+              <Link href="/owner/upi">
+                <ShieldCheck /> UPI claims
+              </Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem asChild>
             <Link href="/account#security">
               <Settings /> Security

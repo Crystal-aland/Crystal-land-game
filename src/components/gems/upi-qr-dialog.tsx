@@ -84,11 +84,13 @@ export function UpiQrDialog({
       <DialogTrigger asChild>
         <Button
           type="button"
-          variant="outline"
           size="sm"
-          className={cn("h-9 rounded-lg border-white/15 bg-white/[0.03]", triggerClassName)}
+          className={cn(
+            "h-9 gap-1.5 rounded-lg px-3 font-semibold shadow-sm",
+            triggerClassName,
+          )}
         >
-          <QrCode className="size-3.5" /> {triggerLabel}
+          <QrCode className="size-4" /> {triggerLabel}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-sm">

@@ -5,6 +5,7 @@ import { DesktopNav, MobileNav } from "@/components/nav-links";
 import { BalanceChip, GEM_COLORS } from "@/components/gem-color";
 import { formatGems } from "@/lib/format";
 import type { GemBalances } from "@/lib/game/config";
+import { isOwnerEmail } from "@/lib/owner";
 
 export function AppHeader({
   name,
@@ -35,7 +36,7 @@ export function AppHeader({
                 <BalanceChip key={color} color={color} value={balances[color]} compact />
               ))}
             </Link>
-            <AccountMenu name={name} email={email} gems={total} />
+            <AccountMenu name={name} email={email} gems={total} isOwner={isOwnerEmail(email)} />
           </div>
         </div>
       </header>
