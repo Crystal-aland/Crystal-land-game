@@ -1,0 +1,96 @@
+"use client";
+
+import { Copy, QrCode, Smartphone } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { buildUpiUri, RAZORPAY_UPI_NAME, RAZORPAY_UPI_VPA } from "@/lib/pay-link";
+import { formatINR } from "@/lib/format";
+
+export function UpiQrDialog({
+  packId,
+  packName,
+  amountPaise,
+}: {
+  packId: string;
+  packName: string;
+  amountPaise: number;
+}) {
+  const upiUri = buildUpiUri({ amountPaise, note: `Crystal Land - ${packName}` });
+  const qrSrc = `/api/payments/upi-qr?packId=${encodeURIComponent(packId)}`;
+
+  async function copyVpa() {
+    try {
+      await navigator.clipboard.writeText(RAZORPAY_UPI_VPA);
+      toast.success("UPI ID copied.");
+    } catch {
+      toast.error(`UPI ID: ${RAZORPAY_UPI_VPA}`);
+    }
+  }
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-9 rounded-lg border-white/15 bg-white/[0.03]"
+        >
+          <QrCode className="size-3.5" /> UPI QR
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Pay {formatINR(amountPaise)} by UPI</DialogTitle>
+          <DialogDescription>
+            Scan this QR with any UPI app, or tap the button to open yours. The amount is filled in for you.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="flex flex-col items-center gap-3">
+          <div className="grid aspect-square w-full max-w-[260px] place-items-center overflow-hidden rounded-xl border border-white/10 bg-white p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={qrSrc}
+              alt={`UPI QR code to pay ${formatINR(amountPaise)}`}
+              width={512}
+              height={512}
+              className="size-full"
+            />
+          </div>
+
+          <div className="w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-center">
+            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Payee</p>
+            <p className="text-sm font-medium">{RAZORPAY_UPI_NAME}</p>
+            <button
+              type="button"
+              onClick={() => void copyVpa()}
+              className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-xs text-fuchsia-200 hover:underline"
+            >
+              {RAZORPAY_UPI_VPA} <Copy className="size-3" />
+            </button>
+          </div>
+
+          <Button asChild className="w-full rounded-lg">
+            <a href={upiUri}>
+              <Smartphone /> Open in UPI app
+            </a>
+          </Button>
+
+          <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+            After paying, send the payment ID and your account email through Contact us in your account menu. Gems
+            are added once the payment is verified.
+          </p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

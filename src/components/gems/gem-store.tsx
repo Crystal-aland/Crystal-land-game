@@ -34,7 +34,8 @@ import {
   type GemPack,
 } from "@/lib/game/config";
 import { formatDate, formatGems, formatINR } from "@/lib/format";
-import { RAZORPAY_PAYMENT_LINK, RAZORPAY_QR_IMAGE } from "@/lib/pay-link";
+import { RAZORPAY_PAYMENT_LINK, RAZORPAY_QR_IMAGE, RAZORPAY_UPI_NAME, RAZORPAY_UPI_VPA } from "@/lib/pay-link";
+import { UpiQrDialog } from "@/components/gems/upi-qr-dialog";
 import { cn } from "@/lib/utils";
 
 interface RazorpayResponse {
@@ -517,31 +518,34 @@ export function GemStore({
                         </span>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
+                      <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
                         <div>
                           <p className="font-display text-lg font-semibold tabular-nums">
                             {formatINR(pack.amountPaise)}
                           </p>
                           <p className="text-[11px] text-muted-foreground">one-time purchase</p>
                         </div>
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void buyPack(pack)}
-                          className={cn("h-9 rounded-lg", GEM_BUTTON[pack.color])}
-                        >
-                          {isPending ? (
-                            <>
-                              <Loader2 className="animate-spin" />
-                              {confirming ? "Confirming…" : "Opening…"}
-                            </>
-                          ) : (
-                            <>
-                              <Gem className="size-3.5" /> Buy
-                            </>
-                          )}
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <UpiQrDialog packId={pack.id} packName={pack.name} amountPaise={pack.amountPaise} />
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void buyPack(pack)}
+                            className={cn("h-9 rounded-lg", GEM_BUTTON[pack.color])}
+                          >
+                            {isPending ? (
+                              <>
+                                <Loader2 className="animate-spin" />
+                                {confirming ? "Confirming…" : "Opening…"}
+                              </>
+                            ) : (
+                              <>
+                                <Gem className="size-3.5" /> Buy
+                              </>
+                            )}
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -654,18 +658,20 @@ export function GemStore({
             <div className="mt-4 border-t border-white/10 pt-4">
               <p className="text-sm font-medium">Checkout not loading?</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Scan the QR with any UPI app and pay the pack amount. Then send the payment ID and your account email
-                through the Contact us link in your account menu. Gems are added once the payment is verified.
+                Pay the pack amount by UPI using the QR code, then send the payment ID and your account email through
+                the Contact us link in your account menu. Gems are added once the payment is verified.
               </p>
               <div className="mt-3 flex justify-center rounded-xl border border-white/10 bg-white p-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={RAZORPAY_QR_IMAGE}
-                  alt="UPI QR code to pay Ashupt for gems"
+                  alt={`UPI QR code to pay ${RAZORPAY_UPI_NAME}`}
                   width={200}
                   height={200}
                   className="size-[200px] rounded-lg"
                 />
               </div>
+              <p className="mt-2 text-center font-mono text-xs text-muted-foreground">{RAZORPAY_UPI_VPA}</p>
               <Button
                 asChild
                 variant="outline"
