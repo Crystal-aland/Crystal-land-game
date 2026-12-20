@@ -34,7 +34,7 @@ import {
   type GemPack,
 } from "@/lib/game/config";
 import { formatDate, formatGems, formatINR } from "@/lib/format";
-import { RAZORPAY_PAYMENT_LINK } from "@/lib/pay-link";
+import { RAZORPAY_PAYMENT_LINK, RAZORPAY_QR_IMAGE } from "@/lib/pay-link";
 import { cn } from "@/lib/utils";
 
 interface RazorpayResponse {
@@ -654,9 +654,18 @@ export function GemStore({
             <div className="mt-4 border-t border-white/10 pt-4">
               <p className="text-sm font-medium">Checkout not loading?</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Pay the pack amount on our Razorpay page, then send the payment ID and your account email through the
-                Contact us link in your account menu. Gems are added once the payment is verified.
+                Scan the QR with any UPI app and pay the pack amount. Then send the payment ID and your account email
+                through the Contact us link in your account menu. Gems are added once the payment is verified.
               </p>
+              <div className="mt-3 flex justify-center rounded-xl border border-white/10 bg-white p-3">
+                <img
+                  src={RAZORPAY_QR_IMAGE}
+                  alt="UPI QR code to pay Ashupt for gems"
+                  width={200}
+                  height={200}
+                  className="size-[200px] rounded-lg"
+                />
+              </div>
               <Button
                 asChild
                 variant="outline"
