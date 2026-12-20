@@ -18,6 +18,9 @@ export interface RazorpayPayment {
   status: string;
   method?: string;
   created_at?: number;
+  captured?: boolean;
+  vpa?: string | null;
+  notes?: Record<string, string>;
 }
 
 export interface RazorpayPaymentList {

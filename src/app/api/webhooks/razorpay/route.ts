@@ -1,6 +1,11 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { fulfillPurchase, getPurchaseByProviderRef, markPurchaseFailed } from "@/lib/payments";
+import {
+  fulfillPurchase,
+  getPurchaseByProviderRef,
+  isSettleablePayment,
+  markPurchaseFailed,
+} from "@/lib/payments";
 
 export const runtime = "nodejs";
 
@@ -11,6 +16,9 @@ interface RazorpayWebhookPayment {
   currency?: string;
   status?: string;
   method?: string;
+  captured?: boolean;
+  vpa?: string | null;
+  notes?: Record<string, string>;
 }
 
 interface RazorpayWebhookBody {
@@ -86,11 +94,22 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: true });
       }
       if (
-        payment.amount !== purchase.amount ||
-        (payment.currency && payment.currency !== purchase.currency) ||
-        (payment.status && payment.status !== "captured")
+        typeof payment.amount !== "number" ||
+        typeof payment.currency !== "string" ||
+        !isSettleablePayment(
+          {
+            status: payment.status ?? "captured",
+            amount: payment.amount,
+            currency: payment.currency,
+            captured: payment.captured,
+            vpa: payment.vpa,
+            order_id: payment.order_id,
+            notes: payment.notes,
+          },
+          purchase,
+        )
       ) {
-        console.error("[razorpay webhook] amount/status mismatch", purchase.id, payment.status);
+        console.error("[razorpay webhook] payment rejected", purchase.id, payment.status);
         return NextResponse.json({ ok: true });
       }
 

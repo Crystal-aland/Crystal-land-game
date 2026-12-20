@@ -113,11 +113,9 @@ function toGemColor(value: string): GemColor {
 export function GemStore({
   initialBalances,
   history,
-  paymentMode = "test",
 }: {
   initialBalances: GemBalances;
   history: PurchaseHistoryItem[];
-  paymentMode?: "test" | "live";
 }) {
   const router = useRouter();
   const [balances, setBalances] = useState(initialBalances);
@@ -293,7 +291,6 @@ export function GemStore({
         packName?: string;
         gems?: number;
         prefill?: { name: string; email: string };
-        mode?: "test" | "live";
         error?: string;
       };
 
@@ -449,19 +446,6 @@ export function GemStore({
         <GemGlyph className="size-3.5 text-fuchsia-300" />
         Each colour funds different upgrades and ships. Every gem is worth ₹1.
       </div>
-
-      {paymentMode === "test" && (
-        <div
-          role="note"
-          className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-xs text-amber-100"
-        >
-          <p className="font-semibold">Test mode — no real money is charged.</p>
-          <p className="mt-1 text-amber-100/80">
-            Use UPI ID <span className="font-mono">success@razorpay</span> at checkout. Real Google Pay, PhonePe or
-            bank apps cannot finish a test payment and will show a “UPI ID is not valid” style error.
-          </p>
-        </div>
-      )}
 
       <div className="space-y-8">
         {GEM_COLORS.map((color) => {

@@ -33,6 +33,38 @@ export function purchaseIsPaid(purchase: Purchase): boolean {
   return purchase.status === "paid";
 }
 
+/**
+ * Razorpay's test-mode simulators always report "captured" even when the user
+ * cancels inside their UPI app. Such a payment must never grant gems.
+ */
+const SIMULATOR_VPAS = new Set(["success@razorpay", "failure@razorpay"]);
+
+export function isSettleablePayment(
+  payment: {
+    status: string;
+    amount: number;
+    currency: string;
+    captured?: boolean;
+    vpa?: string | null;
+    order_id?: string;
+    notes?: Record<string, string>;
+  },
+  purchase: Purchase,
+): boolean {
+  if (payment.status !== "captured") return false;
+  if (payment.captured === false) return false;
+  if (payment.amount !== purchase.amount) return false;
+  if (payment.currency !== purchase.currency) return false;
+  if (payment.order_id && purchase.providerRef && payment.order_id !== purchase.providerRef) {
+    return false;
+  }
+  const vpa = payment.vpa?.trim().toLowerCase();
+  if (vpa && SIMULATOR_VPAS.has(vpa)) return false;
+  const notedPurchaseId = payment.notes?.purchaseId;
+  if (notedPurchaseId && notedPurchaseId !== purchase.id) return false;
+  return true;
+}
+
 export async function getPurchaseForUser(purchaseId: string, userId: string) {
   const [purchase] = await db
     .select()
@@ -176,12 +208,7 @@ export async function syncPurchaseWithProvider(purchase: Purchase): Promise<Sync
 
   const payments = await listPaymentsForOrder(purchase.providerRef);
 
-  const captured = payments.find(
-    (payment) =>
-      payment.status === "captured" &&
-      payment.amount === purchase.amount &&
-      payment.currency === "INR",
-  );
+  const captured = payments.find((payment) => isSettleablePayment(payment, purchase));
   if (captured) {
     const result = await fulfillPurchase(purchase.id, {
       paymentId: captured.id,
@@ -200,6 +227,17 @@ export async function syncPurchaseWithProvider(purchase: Purchase): Promise<Sync
   if (payments.length > 0 && payments.every((payment) => payment.status === "failed")) {
     await markPurchaseFailed(purchase.id);
     return { status: "failed" };
+  }
+
+  // Every attempt reached a terminal state but none was a settleable capture
+  // (e.g. a test-mode simulator payment). No money moved, so close it out
+  // instead of leaving it "pending" forever.
+  const inFlight = payments.some(
+    (payment) => payment.status === "created" || payment.status === "authorized",
+  );
+  if (payments.length > 0 && !inFlight) {
+    await markPurchaseFailed(purchase.id);
+    return { status: "failed", attempts: payments.length };
   }
 
   return { status: "pending", attempts: payments.length };
