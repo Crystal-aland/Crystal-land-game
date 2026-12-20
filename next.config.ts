@@ -8,7 +8,7 @@ const csp = [
   "object-src 'none'",
   "form-action 'self'",
   "frame-ancestors *",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : " 'unsafe-eval'"} https://checkout.razorpay.com https://cdn.razorpay.com https://cdn.jsdelivr.net`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://checkout.razorpay.com https://cdn.razorpay.com https://cdn.jsdelivr.net`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
@@ -25,12 +25,6 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     unoptimized: process.env.NODE_ENV === "development",
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**",
-      },
-    ],
   },
   async headers() {
     return [
@@ -51,9 +45,6 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["**.app", "**.dev", "**.ai"],
   typescript: {
     ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
   },
   turbopack: {
     rules: {
