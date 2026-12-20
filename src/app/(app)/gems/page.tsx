@@ -28,6 +28,7 @@ export default async function GemsPage() {
     currency: purchase.currency,
     status: purchase.status,
     method: purchase.method,
+    provider: purchase.provider,
     paidAt: purchase.paidAt,
     createdAt: purchase.createdAt,
   }));

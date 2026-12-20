@@ -1,8 +1,12 @@
 "use client";
 
-import { Copy, QrCode, Smartphone } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Copy, Loader2, QrCode, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +27,12 @@ export function UpiQrDialog({
   packName: string;
   amountPaise: number;
 }) {
+  const router = useRouter();
+  const [utr, setUtr] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
   const upiUri = buildUpiUri({ amountPaise, note: `Crystal Land - ${packName}` });
   const qrSrc = `/api/payments/upi-qr?packId=${encodeURIComponent(packId)}`;
 
@@ -32,6 +42,35 @@ export function UpiQrDialog({
       toast.success("UPI ID copied.");
     } catch {
       toast.error(`UPI ID: ${RAZORPAY_UPI_VPA}`);
+    }
+  }
+
+  async function submitClaim() {
+    const clean = utr.replace(/\s+/g, "");
+    if (!/^[0-9]{12}$/.test(clean)) {
+      setError("Enter the 12-digit UTR / reference number from your UPI app.");
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/payments/upi-claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: packId, utr: clean }),
+      });
+      const data = (await res.json()) as { message?: string; error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Could not submit the payment. Try again.");
+        return;
+      }
+      setSubmitted(data.message ?? "Payment noted. We will verify it shortly.");
+      toast.success("Payment submitted for verification.");
+      router.refresh();
+    } catch {
+      setError("Could not submit the payment. Check your connection and try again.");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -51,12 +90,12 @@ export function UpiQrDialog({
         <DialogHeader>
           <DialogTitle>Pay {formatINR(amountPaise)} by UPI</DialogTitle>
           <DialogDescription>
-            Scan this QR with any UPI app, or tap the button to open yours. The amount is filled in for you.
+            Scan the QR or open your UPI app — the amount is filled in. Then enter the UTR to claim your gems.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col items-center gap-3">
-          <div className="grid aspect-square w-full max-w-[260px] place-items-center overflow-hidden rounded-xl border border-white/10 bg-white p-2">
+          <div className="grid aspect-square w-full max-w-[240px] place-items-center overflow-hidden rounded-xl border border-white/10 bg-white p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={qrSrc}
@@ -85,10 +124,51 @@ export function UpiQrDialog({
             </a>
           </Button>
 
-          <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-            After paying, send the payment ID and your account email through Contact us in your account menu. Gems
-            are added once the payment is verified.
-          </p>
+          {submitted ? (
+            <div className="w-full rounded-lg border border-emerald-300/30 bg-emerald-400/10 px-3 py-3 text-center">
+              <CheckCircle2 className="mx-auto size-5 text-emerald-300" />
+              <p className="mt-1 text-xs text-emerald-100">{submitted}</p>
+              <p className="mt-1 text-[11px] text-emerald-100/70">
+                It shows as pending in your purchase history until verified.
+              </p>
+            </div>
+          ) : (
+            <div className="w-full space-y-2 rounded-lg border border-white/10 bg-white/[0.03] p-3">
+              <Label htmlFor={`utr-${packId}`} className="text-xs">
+                Paid? Enter the 12-digit UTR from your UPI app
+              </Label>
+              <Input
+                id={`utr-${packId}`}
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={14}
+                placeholder="e.g. 412345678901"
+                value={utr}
+                onChange={(event) => setUtr(event.target.value)}
+                className="h-9 rounded-lg"
+              />
+              <Button
+                type="button"
+                size="sm"
+                disabled={submitting}
+                onClick={() => void submitClaim()}
+                className="w-full rounded-lg"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="animate-spin" /> Submitting…
+                  </>
+                ) : (
+                  "I have paid — claim gems"
+                )}
+              </Button>
+              {error && <p className="text-[11px] text-rose-200">{error}</p>}
+              <p className="text-[10px] leading-relaxed text-muted-foreground">
+                Gems are added after we match the UTR with the bank. Never pay twice if the first transfer went
+                through.
+              </p>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

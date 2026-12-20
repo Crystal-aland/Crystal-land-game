@@ -6,7 +6,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { purchases } from "@/lib/schema/game";
 import { GEM_PACK_BY_ID } from "@/lib/game/config";
-import { createRazorpayOrder, getPublicRazorpayKeyId } from "@/lib/razorpay";
+import { createRazorpayOrder, getPublicRazorpayKeyId, getRazorpayMode } from "@/lib/razorpay";
 import { rateLimitRequest, readJsonBody } from "@/lib/security";
 
 export const runtime = "nodejs";
@@ -96,6 +96,7 @@ export async function POST(request: Request) {
       amount: order.amount,
       currency: order.currency,
       keyId,
+      mode: getRazorpayMode(),
       packName: pack.name,
       gems: pack.gems,
       color: pack.color,

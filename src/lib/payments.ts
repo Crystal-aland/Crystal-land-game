@@ -202,6 +202,12 @@ export async function syncPurchaseWithProvider(purchase: Purchase): Promise<Sync
     };
   }
 
+  // UPI transfers claimed from a bank app are settled by an operator after the
+  // money is matched; the provider API cannot confirm them, so never guess.
+  if (purchase.provider !== "razorpay") {
+    return { status: "pending" };
+  }
+
   if (!purchase.providerRef) {
     return { status: "pending" };
   }
@@ -259,6 +265,7 @@ export async function reconcilePendingPurchases(userId: string): Promise<void> {
   const releasable = pending
     .filter(
       (purchase) =>
+        purchase.provider === "razorpay" &&
         Boolean(purchase.providerRef) &&
         purchase.createdAt instanceof Date &&
         Date.now() - purchase.createdAt.getTime() > 60 * 1000,

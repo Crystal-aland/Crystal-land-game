@@ -102,3 +102,23 @@ export async function listPaymentsForOrder(orderId: string): Promise<RazorpayPay
 export function getPublicRazorpayKeyId(): string | null {
   return process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? process.env.RAZORPAY_KEY_ID ?? null;
 }
+
+export function isLiveKeyId(keyId: string | null | undefined): boolean {
+  return Boolean(keyId?.startsWith("rzp_live_"));
+}
+
+export function getRazorpayMode(): "test" | "live" {
+  return isLiveKeyId(getPublicRazorpayKeyId()) ? "live" : "test";
+}
+
+/**
+ * A live key id without its secret would fall back to the (test) access token
+ * and silently create test-mode orders, so refuse to start a checkout instead.
+ */
+export function assertRazorpayCredentials(): void {
+  const keyId = getPublicRazorpayKeyId();
+  if (!keyId) throw new Error("Razorpay is not configured.");
+  if (isLiveKeyId(keyId) && !process.env.RAZORPAY_KEY_SECRET) {
+    throw new Error("Live Razorpay key is configured without RAZORPAY_KEY_SECRET.");
+  }
+}

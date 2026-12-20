@@ -39,6 +39,11 @@ export async function POST(request: Request) {
   if (!purchase) {
     return NextResponse.json({ error: "Purchase not found." }, { status: 404 });
   }
+  if (purchase.provider !== "razorpay") {
+    // A UPI transfer claim is only settled by an operator after the UTR is
+    // matched with the bank; the client cannot cancel it.
+    return NextResponse.json({ error: "This payment is being verified." }, { status: 409 });
+  }
   if (purchase.status === "paid") {
     return NextResponse.json(
       { error: "This payment is already captured. Gems were added." },

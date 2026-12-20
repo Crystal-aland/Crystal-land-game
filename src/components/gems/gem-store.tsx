@@ -103,6 +103,7 @@ export interface PurchaseHistoryItem {
   currency: string;
   status: string;
   method: string | null;
+  provider: string;
   paidAt: string | Date | null;
   createdAt: string | Date;
 }
@@ -277,7 +278,6 @@ export function GemStore({
     setPendingPack(pack.id);
 
     try {
-      await loadRazorpay();
       const res = await fetch("/api/payments/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -300,6 +300,8 @@ export function GemStore({
         setPendingPack(null);
         return;
       }
+
+      await loadRazorpay();
 
       const RazorpayCtor = (window as Window & { Razorpay?: RazorpayConstructor }).Razorpay;
       if (!RazorpayCtor) {
@@ -585,6 +587,7 @@ export function GemStore({
               {history.map((item) => {
                 const paid = item.status === "paid";
                 const pending = item.status === "created";
+                const verifying = item.provider === "upi_direct" && !paid;
                 const color = toGemColor(item.gemColor);
                 return (
                   <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -613,7 +616,7 @@ export function GemStore({
                         />
                       ) : (
                         <p className="text-xs text-muted-foreground">
-                          {pending ? "Awaiting payment" : "Not charged"}
+                          {verifying ? "Verifying UTR" : pending ? "Awaiting payment" : "Not charged"}
                         </p>
                       )}
                     </div>
@@ -627,7 +630,7 @@ export function GemStore({
                             : "border-white/15 bg-white/[0.04] text-muted-foreground",
                       )}
                     >
-                      {paid ? "Paid" : pending ? "Pending" : "Cancelled"}
+                      {paid ? "Paid" : verifying ? "Verifying" : pending ? "Pending" : "Cancelled"}
                     </span>
                   </li>
                 );
@@ -656,19 +659,19 @@ export function GemStore({
               </li>
             </ul>
             <div className="mt-4 border-t border-white/10 pt-4">
-              <p className="text-sm font-medium">Checkout not loading?</p>
+              <p className="text-sm font-medium">Prefer UPI?</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Pay the pack amount by UPI using the QR code, then send the payment ID and your account email through
-                the Contact us link in your account menu. Gems are added once the payment is verified.
+                Tap “UPI QR” on any pack to scan, pay the exact amount, then enter the 12-digit UTR from your UPI app.
+                Gems are added once the transfer is verified.
               </p>
               <div className="mt-3 flex justify-center rounded-xl border border-white/10 bg-white p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={RAZORPAY_QR_IMAGE}
                   alt={`UPI QR code to pay ${RAZORPAY_UPI_NAME}`}
-                  width={200}
-                  height={200}
-                  className="size-[200px] rounded-lg"
+                  width={180}
+                  height={180}
+                  className="size-[180px] rounded-lg"
                 />
               </div>
               <p className="mt-2 text-center font-mono text-xs text-muted-foreground">{RAZORPAY_UPI_VPA}</p>

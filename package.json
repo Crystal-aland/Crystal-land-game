@@ -13,7 +13,8 @@
     "android:sync": "node scripts/android-sync.mjs",
     "android:build": "bash scripts/build-android.sh",
     "android:release": "node scripts/github-release.mjs",
-    "gems:credit": "bun scripts/credit-gems.ts"
+    "gems:credit": "bun scripts/credit-gems.ts",
+    "gems:settle": "bun scripts/settle-upi.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
