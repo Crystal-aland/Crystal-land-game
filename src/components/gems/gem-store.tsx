@@ -53,20 +53,18 @@ interface RazorpayInstance {
 
 type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayInstance;
 
-const RAZORPAY_CHECKOUT_CONFIG = {
-  display: {
-    hide: [{ method: "paylater" }, { method: "emi" }, { method: "cardless_emi" }],
-  },
-  method: {
-    upi: true,
-    card: true,
-    netbanking: true,
-    wallet: true,
-    emi: false,
-    cardless_emi: false,
-    paylater: false,
-  },
-  webview_intent: true,
+const RAZORPAY_CHECKOUT_DISPLAY = {
+  hide: [{ method: "paylater" }, { method: "emi" }, { method: "cardless_emi" }],
+};
+
+const RAZORPAY_METHODS = {
+  upi: true,
+  card: true,
+  netbanking: true,
+  wallet: true,
+  emi: false,
+  cardless_emi: false,
+  paylater: false,
 };
 
 let scriptPromise: Promise<void> | null = null;
@@ -240,7 +238,9 @@ export function GemStore({
         description: `${data.gems} ${pack.color} gems — ${data.packName}`,
         order_id: data.orderId,
         prefill: data.prefill,
-        config: RAZORPAY_CHECKOUT_CONFIG,
+        config: { display: RAZORPAY_CHECKOUT_DISPLAY },
+        method: RAZORPAY_METHODS,
+        webview_intent: true,
         theme: { color: "#ff46d2" },
         handler: (response: RazorpayResponse) => {
           void confirmPayment(data.purchaseId as string, pack, response);
