@@ -97,6 +97,7 @@ All player tables key on `user_id` (text, FK to `user.id`, cascade where the use
 - **Create order:** authenticated route validates the product ID server-side, writes a `purchases` row, creates a Razorpay order, stores `provider_ref`.
 - **Confirm:** authenticated route checks the purchase belongs to the caller, fetches `GET /payments/{id}` from Razorpay and only grants when order, amount, currency and `captured` status all match.
 - **Webhook:** `/api/webhooks/razorpay` verifies HMAC-SHA256 of the raw body with `RAZORPAY_WEBHOOK_SECRET` before doing anything; handles `order.paid` / `payment.captured`; idempotent and forward-only.
+- **Payment-page fallback:** the gem store links to `NEXT_PUBLIC_RAZORPAY_PAYMENT_LINK` (a Razorpay payment page) when checkout will not load. Those payments are verified in the Razorpay dashboard and credited with `bun run gems:credit`, which records the purchase, gems and gem transaction and rejects a reused payment ID.
 - Secrets stay server-side. Only `NEXT_PUBLIC_RAZORPAY_KEY_ID` reaches the browser. All gem mutations are server-authoritative.
 
 ## 7. Screens

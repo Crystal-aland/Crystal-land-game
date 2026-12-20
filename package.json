@@ -12,7 +12,8 @@
     "db:studio": "drizzle-kit studio",
     "android:sync": "node scripts/android-sync.mjs",
     "android:build": "bash scripts/build-android.sh",
-    "android:release": "node scripts/github-release.mjs"
+    "android:release": "node scripts/github-release.mjs",
+    "gems:credit": "bun scripts/credit-gems.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",

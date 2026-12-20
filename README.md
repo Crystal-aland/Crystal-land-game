@@ -40,7 +40,7 @@ A free, browser-based arcade space shooter with a real three-gem economy. Fly yo
   - **Tractor Field** (white) — bigger gem magnet radius
   - **Gem Resonance** (green) — +10% gems from every run
 - Ships: **Interceptor** (free), **Ember** (white), **Specter** (black), **Solstice** (green).
-- Gem packs are optional one-time purchases via Razorpay; gems are credited server-side after payment is verified by webhook.
+- Gem packs are optional one-time purchases via Razorpay; gems are credited server-side after payment is verified by webhook. If checkout will not load, the gem store links to a Razorpay payment page as a fallback.
 
 ## Play on Android
 
@@ -70,10 +70,23 @@ Useful scripts:
 bun run typecheck        # TypeScript check
 bun run android:sync     # sync Capacitor shell with android/
 bun run android:build    # build signed APK -> dist/crystal-land-android.apk
-bun run android:release v1.0.8   # upload APK to GitHub Releases (needs GH_TOKEN + GH_REPO)
+bun run android:release v1.0.9   # upload APK to GitHub Releases (needs GH_TOKEN + GH_REPO)
+bun run gems:credit --email buyer@example.com --pack white_500 --payment pay_XXXXXXXXXXXX
 ```
 
-Key env vars (see `.env`): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `NEXT_PUBLIC_TELEGRAM_USERNAME` / `NEXT_PUBLIC_TELEGRAM_URL`, `CAPACITOR_SERVER_URL`.
+Key env vars (see `.env`): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `NEXT_PUBLIC_RAZORPAY_PAYMENT_LINK`, `NEXT_PUBLIC_TELEGRAM_USERNAME` / `NEXT_PUBLIC_TELEGRAM_URL`, `CAPACITOR_SERVER_URL`.
+
+### Manual Razorpay payments
+
+Checkout uses Razorpay Orders and credits gems server-side after the payment is verified. The gem store also shows a **Pay on Razorpay** fallback that opens the payment page in `NEXT_PUBLIC_RAZORPAY_PAYMENT_LINK` (default `https://razorpay.me/@ashupt`) for buyers whose checkout will not load.
+
+To credit one of those payments after checking it in the Razorpay dashboard:
+
+```bash
+bun run gems:credit --email buyer@example.com --pack white_500 --payment pay_XXXXXXXXXXXX
+```
+
+The script records the purchase, adds the pack's gems and writes a gem transaction. It refuses to credit the same payment ID twice; add `--dry-run` to preview the change.
 
 ## Tech
 

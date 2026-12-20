@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Check,
+  ExternalLink,
   Gem,
   Loader2,
   Lock,
@@ -33,6 +34,7 @@ import {
   type GemPack,
 } from "@/lib/game/config";
 import { formatDate, formatGems, formatINR } from "@/lib/format";
+import { RAZORPAY_PAYMENT_LINK } from "@/lib/pay-link";
 import { cn } from "@/lib/utils";
 
 interface RazorpayResponse {
@@ -529,6 +531,22 @@ export function GemStore({
                 If checkout closes after paying, the webhook still delivers your gems.
               </li>
             </ul>
+            <div className="mt-4 border-t border-white/10 pt-4">
+              <p className="text-sm font-medium">Checkout not loading?</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Pay the pack amount on our Razorpay page, then send the payment ID and your account email through the
+                Contact us link in your account menu. Gems are added once the payment is verified.
+              </p>
+              <Button
+                asChild
+                variant="outline"
+                className="mt-3 w-full rounded-lg border-white/15 bg-white/[0.03]"
+              >
+                <a href={RAZORPAY_PAYMENT_LINK} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink /> Pay on Razorpay
+                </a>
+              </Button>
+            </div>
           </div>
           <div className="panel rounded-2xl p-4 sm:p-6">
             <h2 className="font-display text-base font-semibold tracking-wide">What gems buy</h2>
