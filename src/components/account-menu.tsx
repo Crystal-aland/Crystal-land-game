@@ -10,6 +10,7 @@ import {
   Send,
   Settings,
   ShieldCheck,
+  Users,
   ShoppingBag,
   Trophy,
   UserRound,
@@ -118,11 +119,18 @@ export function AccountMenu({
             </Link>
           </DropdownMenuItem>
           {isOwner && (
-            <DropdownMenuItem asChild>
-              <Link href="/owner/upi">
-                <ShieldCheck /> UPI claims
-              </Link>
-            </DropdownMenuItem>
+            <>
+              <DropdownMenuItem asChild>
+                <Link href="/owner">
+                  <Users /> Accounts
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/owner/upi">
+                  <ShieldCheck /> UPI claims
+                </Link>
+              </DropdownMenuItem>
+            </>
           )}
           <DropdownMenuItem asChild>
             <Link href="/account#security">
