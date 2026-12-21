@@ -9,6 +9,7 @@ import {
   LogOut,
   Send,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   Users,
   ShoppingBag,
@@ -123,6 +124,11 @@ export function AccountMenu({
               <DropdownMenuItem asChild>
                 <Link href="/owner">
                   <Users /> Accounts
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/owner/alerts">
+                  <ShieldAlert /> Alerts
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>

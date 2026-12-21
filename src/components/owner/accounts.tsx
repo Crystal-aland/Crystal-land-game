@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Gem, KeyRound, Search, ShieldCheck, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Gem, KeyRound, Search, ShieldAlert, ShieldCheck, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { RefreshButton } from "@/components/refresh-button";
 import { GemGlyph } from "@/components/brand";
@@ -17,6 +18,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+function toastNewSignup(name: string) {
+  toast.success(`${name} just signed up.`);
+}
 
 export interface OwnerAccountItem {
   id: string;
@@ -32,8 +38,40 @@ export interface OwnerAccountItem {
   passwordUpdatedAt: string | null;
 }
 
-export function OwnerAccounts({ accounts }: { accounts: OwnerAccountItem[] }) {
+export function OwnerAccounts({
+  accounts,
+  unreadAlerts = 0,
+}: {
+  accounts: OwnerAccountItem[];
+  unreadAlerts?: number;
+}) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
+  const [live, setLive] = useState(true);
+  const [seenIds, setSeenIds] = useState<string[]>(() => accounts.map((a) => a.id));
+
+  // New accounts land in the DB as soon as someone signs up; poll the server
+  // component so the list stays current without a manual reload.
+  useEffect(() => {
+    if (!live) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      router.refresh();
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [live, router]);
+
+  useEffect(() => {
+    setSeenIds((previous) => {
+      const known = new Set(previous);
+      const fresh = accounts.filter((account) => !known.has(account.id));
+      // Ignore the first render and bulk restores; announce at most 3 new pilots.
+      if (previous.length > 0 && fresh.length > 0 && fresh.length <= 3) {
+        for (const account of fresh) toastNewSignup(account.name);
+      }
+      return accounts.map((account) => account.id);
+    });
+  }, [accounts]);
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -55,7 +93,29 @@ export function OwnerAccounts({ accounts }: { accounts: OwnerAccountItem[] }) {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-muted-foreground">
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                live ? "animate-pulse bg-emerald-400" : "bg-muted-foreground",
+              )}
+            />
+            <button type="button" onClick={() => setLive((value) => !value)} className="hover:text-foreground">
+              {live ? "Live" : "Paused"}
+            </button>
+          </div>
           <RefreshButton label="Refresh" />
+          <Link
+            href="/owner/alerts"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.03] px-3 text-sm font-medium transition-colors hover:bg-white/[0.07]"
+          >
+            <ShieldAlert className="size-4" /> Alerts
+            {unreadAlerts > 0 && (
+              <span className="rounded-full bg-rose-500/20 px-1.5 text-[10px] font-semibold text-rose-200">
+                {unreadAlerts}
+              </span>
+            )}
+          </Link>
           <Link
             href="/owner/upi"
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.03] px-3 text-sm font-medium transition-colors hover:bg-white/[0.07]"

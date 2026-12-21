@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { recordAlert } from "./alerts";
 
 interface Bucket {
   count: number;
@@ -70,12 +71,42 @@ export function rateLimitRequest(
   const ip = getClientIp(request);
   const subject = options.userId ? `user:${options.userId}` : `ip:${ip}`;
   const result = checkRateLimit(`${bucket}:${subject}`, options.limit, options.windowMs);
-  if (!result.allowed) return tooManyRequests(result.retryAfterSec);
+  if (!result.allowed) return blockedResponse(request, bucket, ip, result.retryAfterSec, false);
   if (options.userId) {
     const ipResult = checkRateLimit(`${bucket}:ip:${ip}`, options.limit * 4, options.windowMs);
-    if (!ipResult.allowed) return tooManyRequests(ipResult.retryAfterSec);
+    if (!ipResult.allowed) return blockedResponse(request, bucket, ip, ipResult.retryAfterSec, true);
   }
   return null;
+}
+
+/**
+ * A rate-limit rejection is the clearest signal of someone hammering an
+ * endpoint, so the owner is alerted (throttled per bucket) as well as blocked.
+ */
+function blockedResponse(
+  request: Request,
+  bucket: string,
+  ip: string,
+  retryAfterSec: number,
+  byIp: boolean,
+): NextResponse {
+  let path: string | null = null;
+  try {
+    path = new URL(request.url).pathname;
+  } catch {
+    path = null;
+  }
+  void recordAlert({
+    kind: `rate_limit:${bucket}`,
+    severity: "warning",
+    title: "Rate limit tripped",
+    detail: `Too many requests to ${path ?? bucket} from ${ip}. Requests were blocked for ${retryAfterSec}s.`,
+    ip,
+    path,
+    metadata: { bucket, byIp, retryAfterSec, method: request.method },
+    emailCooldownMs: 15 * 60 * 1000,
+  }).catch(() => undefined);
+  return tooManyRequests(retryAfterSec);
 }
 
 const MAX_JSON_BYTES = 16 * 1024;

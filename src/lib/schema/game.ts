@@ -101,3 +101,28 @@ export const purchases = pgTable(
 export type Profile = typeof profiles.$inferSelect;
 export type Purchase = typeof purchases.$inferSelect;
 export type GameRun = typeof gameRuns.$inferSelect;
+
+export const securityAlerts = pgTable(
+  "security_alerts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: text("kind").notNull(),
+    severity: text("severity").notNull().default("info"),
+    title: text("title").notNull(),
+    detail: text("detail").notNull().default(""),
+    actorEmail: text("actor_email"),
+    ip: text("ip"),
+    path: text("path"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    emailStatus: text("email_status").notNull().default("skipped"),
+    emailError: text("email_error"),
+    acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("security_alerts_created_idx").on(table.createdAt),
+    index("security_alerts_kind_idx").on(table.kind),
+  ],
+);
+
+export type SecurityAlert = typeof securityAlerts.$inferSelect;

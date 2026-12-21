@@ -6,7 +6,8 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { purchases } from "@/lib/schema/game";
 import { GEM_PACK_BY_ID } from "@/lib/game/config";
-import { rateLimitRequest, readJsonBody } from "@/lib/security";
+import { rateLimitRequest, readJsonBody, getClientIp } from "@/lib/security";
+import { recordAlert } from "@/lib/alerts";
 
 export const runtime = "nodejs";
 
@@ -72,6 +73,16 @@ export async function POST(request: Request) {
         message: "We already have this UTR. Gems are added once it is verified.",
       });
     }
+    void recordAlert({
+      kind: "upi_claim_conflict",
+      severity: "critical",
+      title: "Duplicate UTR claimed by another account",
+      detail: `UTR ${parsed.data.utr} was already claimed by another account (${row.status}). The new claim from ${session.user.email} was refused. Someone may be reusing a payment reference.`,
+      actorEmail: session.user.email,
+      ip: getClientIp(request),
+      path: "/api/payments/upi-claim",
+      metadata: { utr: parsed.data.utr, existingStatus: row.status, productId: parsed.data.productId },
+    }).catch(() => undefined);
     return NextResponse.json(
       { error: "This UTR has already been submitted." },
       { status: 409 },

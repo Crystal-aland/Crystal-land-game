@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { recordAlert } from "@/lib/alerts";
+import { getClientIp } from "@/lib/security";
 import {
   fulfillPurchase,
   getPurchaseByProviderRef,
@@ -56,6 +58,15 @@ export async function POST(request: Request) {
   }
   const signature = request.headers.get("x-razorpay-signature");
   if (!verifySignature(raw, signature, secret)) {
+    void recordAlert({
+      kind: "webhook_bad_signature",
+      severity: "critical",
+      title: "Forged payment webhook rejected",
+      detail: `A request to the Razorpay webhook had a missing or invalid signature and was rejected. Someone may be trying to fake a payment.`,
+      ip: getClientIp(request),
+      path: "/api/webhooks/razorpay",
+      metadata: { signed: Boolean(signature), bytes: raw.length },
+    }).catch(() => undefined);
     return NextResponse.json({ error: "Invalid signature." }, { status: 400 });
   }
 

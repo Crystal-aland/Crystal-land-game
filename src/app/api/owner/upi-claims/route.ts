@@ -4,7 +4,8 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { isOwnerEmail } from "@/lib/owner";
 import { rejectUpiClaim, settleUpiClaim } from "@/lib/upi-settle";
-import { rateLimitRequest, readJsonBody } from "@/lib/security";
+import { rateLimitRequest, readJsonBody, getClientIp } from "@/lib/security";
+import { recordAlert } from "@/lib/alerts";
 
 export const runtime = "nodejs";
 
@@ -21,6 +22,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   }
   if (!isOwnerEmail(session.user.email)) {
+    void recordAlert({
+      kind: "owner_access_denied",
+      severity: "critical",
+      title: "Someone tried to open the owner tools",
+      detail: `${session.user.email} requested the owner settle API and was refused. If this is not you, the account may be compromised or someone is probing the app.`,
+      actorEmail: session.user.email,
+      ip: getClientIp(request),
+      path: "/api/owner/upi-claims",
+    }).catch(() => undefined);
     return NextResponse.json({ error: "Not allowed." }, { status: 403 });
   }
 
